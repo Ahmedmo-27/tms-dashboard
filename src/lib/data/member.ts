@@ -199,7 +199,7 @@ export const getMembersForExport = async (
 
     return members
       .map((member: Record<string, unknown>) => mapExportRow(member))
-      .filter((member) => hasNationalId(member.nationalId));
+      .filter((member: MemberExportRow) => hasNationalId(member.nationalId));
   } catch (error) {
     // Older API builds lack /members/export — fall back to paginated member list.
     if (error instanceof NotFoundError) {
