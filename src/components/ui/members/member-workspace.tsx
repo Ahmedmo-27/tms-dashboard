@@ -120,8 +120,8 @@ export function MemberWorkspace({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <HandCoins className="h-3.5 w-3.5" />
-                {member.salesRep?.name
-                  ? `Sales Rep: ${member.salesRep.name}`
+                {(member.salesRep?.name ?? member.soldBy?.name)
+                  ? `Sales Rep: ${member.salesRep?.name ?? member.soldBy?.name}`
                   : "No sales rep"}
               </span>
             </div>

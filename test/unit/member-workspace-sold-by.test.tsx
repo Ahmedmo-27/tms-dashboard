@@ -6,6 +6,18 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { Member } from "@/components/ui/members/columns";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
+vi.mock("@/lib/hooks", () => ({
+  useAppSelector: () => ({ role: "management" }),
+}));
+
+vi.mock("@/lib/hooks/use-sales-accounts", () => ({
+  useSalesAccounts: () => ({ accounts: [], isLoading: false }),
+}));
+
 vi.mock("react-hot-toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -67,7 +79,7 @@ describe("MemberWorkspace sales rep label", () => {
       />
     );
 
-    expect(screen.getByText("Sold by Nour Saleh")).toBeInTheDocument();
+    expect(screen.getByText("Sales Rep: Nour Saleh")).toBeInTheDocument();
   });
 
   it("shows when no sales rep is assigned", () => {
