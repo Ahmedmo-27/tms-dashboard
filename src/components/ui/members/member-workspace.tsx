@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import {
   Copy,
@@ -21,6 +22,10 @@ import {
   AlertTriangle,
   HandCoins,
 } from "lucide-react";
+import { useAppSelector } from "@/lib/hooks";
+import { canAssignSalesAttribution } from "@/lib/config/roles";
+import { useSalesAccounts } from "@/lib/hooks/use-sales-accounts";
+import { AssignSellerDialog } from "@/components/ui/sales/assign-seller-dialog";
 import { Member } from "@/components/ui/members/columns";
 import { Package as CatalogPackage } from "@/components/ui/packages/columns";
 import { ScheduledClass } from "@/components/ui/schedule/columns";
@@ -58,6 +63,11 @@ export function MemberWorkspace({
   packages: CatalogPackage[];
   scheduledClasses: ScheduledClass[];
 }) {
+  const router = useRouter();
+  const user = useAppSelector((state) => state.auth.user);
+  const canAssignSalesRep = canAssignSalesAttribution(
+    user?.role as string | undefined
+  );
   const [tab, setTab] = useState("packages");
   const [subPackageOpen, setSubPackageOpen] = useState(false);
   const [addClassesOpen, setAddClassesOpen] = useState(false);
@@ -65,6 +75,9 @@ export function MemberWorkspace({
   const [bookClassOpen, setBookClassOpen] = useState(false);
   const [openGymDropInOpen, setOpenGymDropInOpen] = useState(false);
   const [ptDropInOpen, setPtDropInOpen] = useState(false);
+  const [assignSalesRepOpen, setAssignSalesRepOpen] = useState(false);
+  const { accounts: salesAccounts, isLoading: salesAccountsLoading } =
+    useSalesAccounts(canAssignSalesRep && assignSalesRepOpen);
 
   const activePackage =
     member.packages?.find((pkg) => pkg.status?.toUpperCase() === "ACTIVE") ??
@@ -105,28 +118,26 @@ export function MemberWorkspace({
                 <Package className="h-3.5 w-3.5" />
                 {member.activePkgs} active
               </span>
-              {member.soldBy?.name ? (
-                <Badge
-                  variant="secondary"
-                  className="gap-1.5 font-normal"
-                  title="Sales rep assigned to this member"
-                >
-                  <HandCoins className="h-3.5 w-3.5" />
-                  Sold by {member.soldBy.name}
-                </Badge>
-              ) : (
-                <Badge
-                  variant="outline"
-                  className="gap-1.5 font-normal text-muted-foreground"
-                  title="No sales rep assigned yet"
-                >
-                  <HandCoins className="h-3.5 w-3.5" />
-                  No sales rep
-                </Badge>
-              )}
+              <span className="inline-flex items-center gap-1.5">
+                <HandCoins className="h-3.5 w-3.5" />
+                {member.salesRep?.name
+                  ? `Sales Rep: ${member.salesRep.name}`
+                  : "No sales rep"}
+              </span>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {canAssignSalesRep && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 gap-1.5 cursor-pointer"
+                onClick={() => setAssignSalesRepOpen(true)}
+              >
+                <HandCoins className="h-3.5 w-3.5" />
+                <span>{member.salesRep ? "Change Sales Rep" : "Assign Sales Rep"}</span>
+              </Button>
+            )}
             <EditMemberDialog
               member={member}
               trigger={
@@ -263,6 +274,22 @@ export function MemberWorkspace({
               open={ptDropInOpen}
               onOpenChange={setPtDropInOpen}
             />
+
+            {canAssignSalesRep && (
+              <AssignSellerDialog
+                member={{
+                  uid: member.id,
+                  memberName: member.name,
+                  memberPhone: member.phone,
+                  salesRep: member.salesRep ?? null,
+                }}
+                accounts={salesAccounts}
+                accountsLoading={salesAccountsLoading}
+                open={assignSalesRepOpen}
+                onOpenChange={setAssignSalesRepOpen}
+                onAssigned={() => router.refresh()}
+              />
+            )}
           </div>
         </div>
       </div>

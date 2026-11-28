@@ -18,16 +18,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { assignSoldPackageSeller } from "@/lib/data/sales";
-import type { SalesAccount, SoldPackage } from "@/types/sales";
+import { assignMemberSalesRep } from "@/lib/data/sales";
+import type { SalesAccount, SoldPackage, SoldPackageSeller } from "@/types/sales";
 import { toast } from "react-hot-toast";
 import { HandCoins, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 
 const UNASSIGNED = "__unassigned__";
 
+export interface AssignMemberTarget {
+  uid: string;
+  memberName: string;
+  memberPhone?: string;
+  salesRep?: SoldPackageSeller | null;
+}
+
 interface AssignSellerDialogProps {
-  soldPackage: SoldPackage | null;
+  soldPackage?: SoldPackage | null;
+  member?: AssignMemberTarget | null;
   accounts: SalesAccount[];
   accountsLoading: boolean;
   open: boolean;
@@ -37,42 +45,43 @@ interface AssignSellerDialogProps {
 
 export function AssignSellerDialog({
   soldPackage,
+  member,
   accounts,
   accountsLoading,
   open,
   onOpenChange,
   onAssigned,
 }: AssignSellerDialogProps) {
+  const targetUid = member?.uid ?? soldPackage?.uid ?? "";
+  const targetName = member?.memberName ?? soldPackage?.memberName ?? "";
+  const targetPhone = member?.memberPhone ?? soldPackage?.memberPhone ?? "";
+  const currentSeller = member ? member.salesRep : soldPackage?.soldBy;
+
   const [selected, setSelected] = useState<string>(UNASSIGNED);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    setSelected(soldPackage?.soldBy?._id ?? UNASSIGNED);
-  }, [soldPackage]);
+    setSelected(currentSeller?._id ?? UNASSIGNED);
+  }, [currentSeller?._id, targetUid]);
 
-  if (!soldPackage) return null;
+  if (!soldPackage && !member) return null;
 
-  const current = soldPackage.soldBy?._id ?? UNASSIGNED;
+  const current = currentSeller?._id ?? UNASSIGNED;
   const unchanged = selected === current;
 
   const handleSave = async () => {
     setIsSubmitting(true);
     try {
-      const result = await assignSoldPackageSeller(
-        soldPackage.memberPackageId,
+      await assignMemberSalesRep(
+        targetUid,
         selected === UNASSIGNED ? null : selected
       );
-      const packagesUpdated = result?.packagesUpdated;
-      const packageSuffix =
-        typeof packagesUpdated === "number" && packagesUpdated > 0
-          ? ` across ${packagesUpdated} package${packagesUpdated === 1 ? "" : "s"}`
-          : " for this member and their non-deleted packages";
       toast.success(
         selected === UNASSIGNED
-          ? `Sales attribution cleared${packageSuffix}`
-          : `Credited to ${
+          ? "Member sales rep cleared"
+          : `Assigned to ${
               accounts.find((a) => a._id === selected)?.name ?? "sales account"
-            }${packageSuffix}`
+            }`
       );
       onAssigned();
       onOpenChange(false);
@@ -80,7 +89,7 @@ export function AssignSellerDialog({
       toast.error(
         error instanceof Error
           ? error.message
-          : "Could not save the sales attribution"
+          : "Could not save the sales rep assignment"
       );
     } finally {
       setIsSubmitting(false);
@@ -93,27 +102,28 @@ export function AssignSellerDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HandCoins className="h-4 w-4" />
-            Who sold this to the member?
+            Assign sales rep to member
           </DialogTitle>
           <DialogDescription>
-            Credits the sales account for this member and all of their
-            non-deleted packages, not only the package shown here.
+            Link a sales rep to this member. All packages for this member will be
+            marked as sold by this salesperson.
           </DialogDescription>
         </DialogHeader>
 
         <div className="rounded-md border bg-muted/40 p-3 text-sm space-y-1">
-          <p className="font-medium">{soldPackage.packageName}</p>
-          <p className="text-muted-foreground">
-            {soldPackage.memberName}
-            {soldPackage.memberPhone ? ` · ${soldPackage.memberPhone}` : ""}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Started{" "}
-            {soldPackage.pkgStartDate
-              ? format(new Date(soldPackage.pkgStartDate), "dd MMM yyyy")
-              : "—"}
-            {soldPackage.branchName ? ` · ${soldPackage.branchName}` : ""}
-          </p>
+          <p className="font-medium">{targetName}</p>
+          {targetPhone && (
+            <p className="text-muted-foreground">{targetPhone}</p>
+          )}
+          {soldPackage && (
+            <p className="text-xs text-muted-foreground">
+              {soldPackage.packageName}
+              {soldPackage.pkgStartDate
+                ? ` · Started ${format(new Date(soldPackage.pkgStartDate), "dd MMM yyyy")}`
+                : ""}
+              {soldPackage.branchName ? ` · ${soldPackage.branchName}` : ""}
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -146,7 +156,7 @@ export function AssignSellerDialog({
               Accounts page with the Sales role.
             </p>
           )}
-          {soldPackage.soldByAssignedBy && soldPackage.soldByAssignedAt && (
+          {soldPackage?.soldByAssignedBy && soldPackage?.soldByAssignedAt && (
             <p className="text-xs text-muted-foreground">
               Last set by {soldPackage.soldByAssignedBy.name} on{" "}
               {format(new Date(soldPackage.soldByAssignedAt), "dd MMM yyyy")}

@@ -110,8 +110,8 @@ export type Member = {
   deductions?: AdjustmentRecord[];
   nationalId?: string;
   owedPtSessions?: OwedPtSessionItem[];
-  /** Sales rep assigned to this member (and their packages). */
   soldBy?: MemberSoldBy | null;
+  salesRep?: MemberSoldBy | null;
 };
 
 function soonestActiveExpiry(packages: MemberPackage[]): Date | null {

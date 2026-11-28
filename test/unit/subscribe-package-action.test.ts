@@ -89,33 +89,17 @@ beforeEach(() => {
 });
 
 describe("subscribePackageAction — sales attribution", () => {
-  it("sends the salesperson the front desk picked", async () => {
+  it("does not forward a package-level soldBy even if present on the form", async () => {
     const result = await subscribePackageAction(null, formData({ soldBy: "sales-1" }));
 
     expect(result.success).toBe(true);
-    expect(callArgs().soldBy).toBe("sales-1");
-  });
-
-  it("omits the salesperson when none was picked", async () => {
-    await subscribePackageAction(null, formData({ soldBy: "" }));
-
-    // undefined, never "" — the API reads a present soldBy as an account id.
     expect(callArgs().soldBy).toBeUndefined();
   });
 
-  it("omits the salesperson when the dialog never sent the field", async () => {
-    const data = formData();
-    data.delete("soldBy");
-
-    await subscribePackageAction(null, data);
-
-    expect(callArgs().soldBy).toBeUndefined();
-  });
-
-  it("keeps the rest of the sale intact alongside the salesperson", async () => {
+  it("keeps the rest of the sale intact", async () => {
     await subscribePackageAction(
       null,
-      formData({ soldBy: "sales-1", priceChanged: "true", pendingDeduction: "true" })
+      formData({ priceChanged: "true", pendingDeduction: "true" })
     );
 
     expect(callArgs()).toMatchObject({
@@ -127,18 +111,6 @@ describe("subscribePackageAction — sales attribution", () => {
       amount: "1600",
       locationId: "loc-1",
       pendingDeduction: true,
-      soldBy: "sales-1",
     });
-  });
-
-  it("reports a rejected salesperson instead of claiming the sale went through", async () => {
-    subscribe.mockRejectedValue(
-      new Error("A package can only be credited to a sales account")
-    );
-
-    const result = await subscribePackageAction(null, formData({ soldBy: "sales-1" }));
-
-    expect(result.success).toBe(false);
-    expect(JSON.stringify(result.errors)).toContain("sales account");
   });
 });
