@@ -159,3 +159,27 @@ describe("assignSoldPackageSeller", () => {
     );
   });
 });
+
+describe("assignMemberSalesRep", () => {
+  it("patches the member with the chosen sales rep", async () => {
+    const { assignMemberSalesRep } = await import("@/lib/data/sales");
+    patch.mockResolvedValue(envelope({ uid: "u1", salesRep: { _id: "a1", name: "Nour" } }));
+
+    await assignMemberSalesRep("u1", "a1");
+
+    expect(patch).toHaveBeenCalledWith("/sales/members/u1/seller", {
+      soldBy: "a1",
+    });
+  });
+
+  it("sends null to clear the member sales rep", async () => {
+    const { assignMemberSalesRep } = await import("@/lib/data/sales");
+    patch.mockResolvedValue(envelope({ uid: "u1", salesRep: null }));
+
+    await assignMemberSalesRep("u1", null);
+
+    expect(patch).toHaveBeenCalledWith("/sales/members/u1/seller", {
+      soldBy: null,
+    });
+  });
+});

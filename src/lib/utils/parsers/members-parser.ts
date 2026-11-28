@@ -341,6 +341,15 @@ export const parseMembers = (members: any): Member[] => {
           }
         : null;
 
+    const parsedSalesRep =
+      member.salesRep && typeof member.salesRep === "object"
+        ? {
+            _id: String(member.salesRep._id ?? ""),
+            name: member.salesRep.name ?? "",
+            role: member.salesRep.role,
+          }
+        : null;
+
     const parsedMember: Member = {
       id: member.uid._id?.toString() ?? String(member.uid._id ?? ""),
       name: member.uid.name ?? "Unknown",
@@ -357,7 +366,8 @@ export const parseMembers = (members: any): Member[] => {
       ptAttendance: parsedPtAttendance,
       deductions: allDeductions,
       owedPtSessions: member.owedPtSessions || [],
-      soldBy,
+      soldBy: parsedSalesRep ?? (member.soldBy ?? null),
+      salesRep: parsedSalesRep,
     };
     parsedMembers.push(parsedMember);
   });

@@ -40,7 +40,7 @@ vi.mock("@/components/ui/select", () => ({
 }));
 
 vi.mock("@/lib/data/sales", () => ({
-  assignSoldPackageSeller: vi.fn(),
+  assignMemberSalesRep: vi.fn(),
 }));
 
 vi.mock("react-hot-toast", () => ({
@@ -48,11 +48,11 @@ vi.mock("react-hot-toast", () => ({
 }));
 
 import { AssignSellerDialog } from "@/components/ui/sales/assign-seller-dialog";
-import { assignSoldPackageSeller } from "@/lib/data/sales";
+import { assignMemberSalesRep } from "@/lib/data/sales";
 import { toast } from "react-hot-toast";
 import type { SalesAccount, SoldPackage } from "@/types/sales";
 
-const assign = assignSoldPackageSeller as unknown as ReturnType<typeof vi.fn>;
+const assign = assignMemberSalesRep as unknown as ReturnType<typeof vi.fn>;
 
 const ACCOUNTS: SalesAccount[] = [
   {
@@ -122,14 +122,14 @@ describe("AssignSellerDialog", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("names the sale it is about to credit", () => {
+  it("names the member and sale it is about to assign", () => {
     setup();
 
-    expect(screen.getByText("Studio 10")).toBeInTheDocument();
+    expect(screen.getByText("Ahmed Hassan")).toBeInTheDocument();
+    expect(screen.getByText("01001234567")).toBeInTheDocument();
     expect(
-      screen.getByText("Ahmed Hassan · 01001234567")
+      screen.getByText(/Studio 10 · Started 01 Oct 2026 · Cairo/)
     ).toBeInTheDocument();
-    expect(screen.getByText(/Started 01 Oct 2026 · Cairo/)).toBeInTheDocument();
   });
 
   it("offers every sales account, with the manager marked", () => {
@@ -157,33 +157,21 @@ describe("AssignSellerDialog", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
-  it("credits the member and their packages to the chosen account and closes", async () => {
-    assign.mockResolvedValue({
-      memberPackageId: "mp-1",
-      uid: "u-1",
-      soldBy: { _id: "sales-1", name: "Nour Saleh", role: "sales" },
-      packagesUpdated: 3,
-    });
+  it("assigns the sales rep to the member and closes", async () => {
+    assign.mockResolvedValue({ uid: "u-1" });
     const { user, onAssigned, onOpenChange } = setup();
 
     await user.selectOptions(screen.getByLabelText("Sales account"), "sales-1");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("mp-1", "sales-1"));
-    expect(toast.success).toHaveBeenCalledWith(
-      "Credited to Nour Saleh across 3 packages"
-    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("u-1", "sales-1"));
+    expect(toast.success).toHaveBeenCalledWith("Assigned to Nour Saleh");
     expect(onAssigned).toHaveBeenCalledTimes(1);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("starts from the current salesperson and can clear it", async () => {
-    assign.mockResolvedValue({
-      memberPackageId: "mp-1",
-      uid: "u-1",
-      soldBy: null,
-      packagesUpdated: 2,
-    });
+    assign.mockResolvedValue({ uid: "u-1", salesRep: null });
     const credited: SoldPackage = {
       ...SOLD,
       soldBy: { _id: "sales-1", name: "Nour Saleh", role: "sales" },
@@ -199,18 +187,16 @@ describe("AssignSellerDialog", () => {
     await user.selectOptions(select, "__unassigned__");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("mp-1", null));
-    expect(toast.success).toHaveBeenCalledWith(
-      "Sales attribution cleared across 2 packages"
-    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("u-1", null));
+    expect(toast.success).toHaveBeenCalledWith("Member sales rep cleared");
     expect(onAssigned).toHaveBeenCalledTimes(1);
   });
 
-  it("explains that attribution applies to the member and non-deleted packages", () => {
+  it("explains that attribution applies to the member and all their packages", () => {
     setup();
     expect(
       screen.getByText(
-        /Credits the sales account for this member and all of their non-deleted packages/
+        /Link a sales rep to this member\. All packages for this member will be marked as sold by this salesperson\./
       )
     ).toBeInTheDocument();
   });
