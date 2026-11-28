@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getSoldPackages } from "@/lib/data/sales";
 import type { SoldPackage, SoldPackagesSummary } from "@/types/sales";
 import { AssignSellerDialog } from "./assign-seller-dialog";
+import { ExportSalesmanPaymentsDialog } from "./export-salesman-payments-dialog";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,7 @@ import {
   canAssignSalesAttribution,
   canViewAllBranches,
 } from "@/lib/config/roles";
-import { HandCoins, RefreshCw, Search, UserPlus } from "lucide-react";
+import { Download, HandCoins, RefreshCw, Search, UserPlus } from "lucide-react";
 import { format } from "date-fns";
 
 const PAGE_SIZE = 25;
@@ -89,6 +90,7 @@ export function SalesAttributionContainer() {
   const { accounts, isLoading: accountsLoading } = useSalesAccounts();
 
   const [assigning, setAssigning] = useState<SoldPackage | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const fetchRows = useCallback(async () => {
     setIsLoading(true);
@@ -156,22 +158,40 @@ export function SalesAttributionContainer() {
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Set which sales account sold each package to which member.
+            Assign sales reps to members — all packages for a member are credited
+            to their sales rep.
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => {
-            setIsRefreshing(true);
-            fetchRows();
-          }}
-          disabled={isLoading || isRefreshing}
-          title="Refresh sold packages"
-        >
-          <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setExportOpen(true)}
+            disabled={isLoading || isRefreshing}
+            title="Export package payments by salesman"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export by Salesman
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => {
+              setIsRefreshing(true);
+              fetchRows();
+            }}
+            disabled={isLoading || isRefreshing}
+            title="Refresh sold packages"
+          >
+            <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+          </Button>
+        </div>
       </div>
+
+      <ExportSalesmanPaymentsDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+      />
 
       {/* Summary */}
       <div className="grid gap-3 sm:grid-cols-3">
