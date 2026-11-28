@@ -112,6 +112,199 @@ export type CoachHoursRow = {
   attendanceRate: number | null;
 };
 
+export type CoachHoursClassRow = {
+  classTitle: string;
+  category: string;
+  sessions: number;
+  hours: number;
+  booked: number;
+  attended: number;
+  capacity: number;
+  /** Bookings made with a package (booked / attended), and what the attended ones were worth. */
+  packageUses: number;
+  attendedPackageUses: number;
+  packageValue: number;
+  /** Member drop-ins plus non-member bookings. */
+  dropIns: number;
+  attendedDropIns: number;
+  dropInRevenue: number;
+  /** Package bookings by package name, most used first. */
+  packages: { name: string; uses: number }[];
+  /** Coaches who taught this class in the range, with how many of its sessions each taught. */
+  coaches: { coachId: string; name: string; sessions: number }[];
+  unassignedSessions: number;
+  fillRate: number | null;
+  attendanceRate: number | null;
+};
+
+/** One coach's activity inside a single class. Co-taught sessions count fully for each coach; money is split. */
+export type ClassDetailCoach = {
+  coachId: string;
+  name: string;
+  sessions: number;
+  coTaughtSessions: number;
+  hours: number;
+  booked: number;
+  attended: number;
+  capacity: number;
+  attendanceRate: number | null;
+  fillRate: number | null;
+  packageUses: number;
+  attendedPackageUses: number;
+  packageValue: number;
+  dropIns: number;
+  attendedDropIns: number;
+  dropInRevenue: number;
+  /** Packages that open this class, bought by members after (or just before) this coach's session. */
+  packagesBought: number;
+  newPackages: number;
+  renewals: number;
+  packageRevenue: number;
+  /** Drop-in money + package sessions used + packages bought credited to this coach. Absent on an older API. */
+  totalRevenue?: number;
+  uniqueMembers: number;
+  packages: { name: string; uses: number }[];
+};
+
+/** Everything that happened in a class on one Cairo calendar day. */
+export type ClassDetailDay = {
+  date: string;
+  sessions: number;
+  hours: number;
+  coaches: string[];
+  booked: number;
+  attended: number;
+  attendanceRate: number | null;
+  packageUses: number;
+  attendedPackageUses: number;
+  dropIns: number;
+  attendedDropIns: number;
+  dropInRevenue: number;
+  packageValue: number;
+  packagesBought: number;
+  newPackages: number;
+  renewals: number;
+  packageRevenue: number;
+  /** Purchases that day not linked to any coach of this class. */
+  otherPurchases: number;
+  totalRevenue: number;
+};
+
+export type ClassDetailTrendPoint = {
+  bucket: string;
+  sessions: number;
+  booked: number;
+  attended: number;
+  dropInRevenue: number;
+  packageValue: number;
+  packageRevenue: number;
+  totalRevenue: number;
+};
+
+export type ClassDayAttendee = {
+  name: string;
+  phone: string;
+  kind: "PACKAGE" | "DROP_IN" | "NON_MEMBER";
+  packageName: string;
+  attended: boolean;
+  paidAmount: number | null;
+  sessionValue: number | null;
+};
+
+export type ClassDayData = {
+  classTitle: string;
+  date: string;
+  purchases: ClassDetailPurchase[];
+  sessions: {
+    id: string;
+    start: string;
+    hours: number;
+    branch: string;
+    coaches: string[];
+    capacity: number;
+    booked: number;
+    attended: number;
+    dropInRevenue: number;
+    packageValue: number;
+    attendees: ClassDayAttendee[];
+  }[];
+};
+
+export type ClassDetailSession = {
+  id: string;
+  date: string;
+  branch: string;
+  coaches: string[];
+  hours: number;
+  booked: number;
+  attended: number;
+  capacity: number;
+  packageUses: number;
+  attendedPackageUses: number;
+  dropIns: number;
+  attendedDropIns: number;
+  dropInRevenue: number;
+  packageValue: number;
+};
+
+export type ClassDetailPurchase = {
+  id: string;
+  date: string;
+  memberName: string;
+  phone: string;
+  packageName: string;
+  amount: number;
+  type: "NEW" | "RENEWAL";
+  refunded: boolean;
+  paymentMethod: string;
+  /** Coaches of the session this purchase is credited to; empty when it could not be linked. */
+  coaches: string[];
+  creditedSessionDate: string | null;
+  creditedSessionId: string | null;
+};
+
+export type ClassDetailData = {
+  classTitle: string;
+  category: string;
+  range: RangeInfo;
+  attributionDays: number;
+  summary: {
+    sessions: number;
+    hours: number;
+    coaches: number;
+    unassignedSessions: number;
+    booked: number;
+    attended: number;
+    attendanceRate: number | null;
+    fillRate: number | null;
+    packageUses: number;
+    attendedPackageUses: number;
+    packageValue: number;
+    dropIns: number;
+    attendedDropIns: number;
+    dropInRevenue: number;
+    uniqueMembers: number;
+    packagesBought: number;
+    newPackages: number;
+    renewals: number;
+    packageRevenue: number;
+    uncreditedPurchases: number;
+    uncreditedRevenue: number;
+    refundedPurchases: number;
+    /** Drop-ins + package sessions used + packages bought (credited). Absent on an older API. */
+    totalRevenue?: number;
+  };
+  coaches: ClassDetailCoach[];
+  sessions: ClassDetailSession[];
+  /** Newest first. Absent on an older API. */
+  days?: ClassDetailDay[];
+  trend?: ClassDetailTrendPoint[];
+  granularity?: "day" | "month";
+  /** True when the range runs from the class's first session to today. */
+  allTime?: boolean;
+  purchases: ClassDetailPurchase[];
+};
+
 export type CoachHoursData = {
   range: RangeInfo;
   totals: {
@@ -125,18 +318,7 @@ export type CoachHoursData = {
   };
   categories: { category: string; hours: number; sessions: number }[];
   coaches: CoachHoursRow[];
-  byClass: {
-    classTitle: string;
-    category: string;
-    sessions: number;
-    hours: number;
-    booked: number;
-    attended: number;
-    capacity: number;
-    dropInRevenue: number;
-    fillRate: number | null;
-    attendanceRate: number | null;
-  }[];
+  byClass: CoachHoursClassRow[];
   trend: ({ bucket: string } & Record<string, number | string>)[];
 };
 
@@ -168,6 +350,28 @@ export type CoachUsageEntry = {
   branch: string;
 };
 
+export type CoachClassRow = {
+  classTitle: string;
+  category: string;
+  sessions: number;
+  coTaughtSessions: number;
+  hours: number;
+  booked: number;
+  attended: number;
+  attendanceRate: number | null;
+  packageUses: number;
+  attendedPackageUses: number;
+  packageValue: number;
+  dropIns: number;
+  dropInRevenue: number;
+  packagesBought: number;
+  newPackages: number;
+  renewals: number;
+  packageRevenue: number;
+  totalRevenue: number;
+  uniqueMembers: number;
+};
+
 export type CoachUsageData = {
   coach: { id: string; name: string };
   range: RangeInfo;
@@ -196,6 +400,8 @@ export type CoachUsageData = {
     estimatedValue: number;
   };
   coCoaches?: { coachId: string; name: string; sessions: number }[];
+  /** This coach's numbers in each class they taught (same rules as the class page). Absent on an older API. */
+  byClass?: CoachClassRow[];
   byPackage: { packageName: string; category: string | null; uses: number; attended: number; members: number; value: number }[];
   byMember: {
     memberId: string | null;
@@ -425,6 +631,8 @@ export const financeApi = {
   sales: (p: FinanceParams) => get<SalesData>("/sales", p),
   coaches: () => get<{ id: string; name: string }[]>("/coaches", {}),
   coachHours: (p: FinanceParams) => get<CoachHoursData>("/coach-hours", p),
+  classDetail: (p: FinanceParams) => get<ClassDetailData>("/class-detail", p),
+  classDay: (p: FinanceParams) => get<ClassDayData>("/class-detail/day", p),
   coachUsage: (coachId: string, p: FinanceParams) =>
     get<CoachUsageData>(`/coaches/${encodeURIComponent(coachId)}/package-usage`, p),
   pt: (p: FinanceParams) => get<PtData>("/pt", p),

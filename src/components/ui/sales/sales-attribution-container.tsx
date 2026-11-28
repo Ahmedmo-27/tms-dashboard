@@ -158,8 +158,7 @@ export function SalesAttributionContainer() {
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Assign sales reps to members — all packages for a member are credited
-            to their sales rep.
+            Assign a sales account to a member — it applies to all of their non-deleted packages.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -366,7 +365,7 @@ export function SalesAttributionContainer() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    {canAssign && (
+                    {canAssign && statusKey(row.status) !== "DELETED" && (
                       <Button
                         variant="outline"
                         size="sm"
