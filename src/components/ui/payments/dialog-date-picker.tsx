@@ -90,7 +90,9 @@ export function DialogDatePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="z-[70] w-auto p-0"
+          // pointer-events-auto: Dialog sets body to pointer-events:none while
+          // open; portaled content inherits that and day clicks fall through.
+          className="pointer-events-auto z-[70] w-auto p-0"
           align="start"
           side="bottom"
           sideOffset={4}
