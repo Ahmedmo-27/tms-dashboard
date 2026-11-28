@@ -125,10 +125,10 @@ export function MobileMemberCard({ member, pkgId }: MobileMemberCardProps) {
             )}
           </div>
 
-          {member.soldBy?.name ? (
+          {(member.salesRep?.name ?? member.soldBy?.name) ? (
             <Badge variant="secondary" className="text-xs w-fit gap-1 font-normal">
               <HandCoins className="h-3 w-3" />
-              Sold by {member.soldBy.name}
+              Sales Rep: {member.salesRep?.name ?? member.soldBy?.name}
             </Badge>
           ) : null}
 
