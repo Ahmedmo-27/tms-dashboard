@@ -45,6 +45,7 @@ import {
   isDeductedTransaction,
 } from "@/lib/utils/parsers/payments-parser";
 import { ExportPaymentsDialog } from "./export-payments-dialog";
+import { ExportNationalIdPaymentsDialog } from "./export-national-id-payments-dialog";
 import { CopyPaymentsForSheetButton } from "./copy-payments-for-sheet-button";
 import { ManagePaymentsPinDialog } from "../dialogs/payments/manage-pin-dialog";
 import type { DateRange } from "react-day-picker";
@@ -75,6 +76,7 @@ export default function PaymentsContainer({
   const isOutflow = (payment: Payment) => isOutflowTransaction(payment);
   const isDeducted = (payment: Payment) => isDeductedTransaction(payment);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportNationalIdOpen, setExportNationalIdOpen] = useState(false);
   const [managePinOpen, setManagePinOpen] = useState(false);
 
   const currentUser = useAppSelector((state) => state.auth.user);
@@ -595,6 +597,20 @@ export default function PaymentsContainer({
                     variant="outline"
                     size="sm"
                     className="h-9 flex-1 sm:flex-none"
+                    onClick={() => setExportNationalIdOpen(true)}
+                    disabled={isPending}
+                    title="Export package payments linked to users with a National ID"
+                  >
+                    <Download className="h-4 w-4 sm:mr-2" />
+                    <span>National ID Export</span>
+                  </Button>
+                )}
+
+                {isManagement && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 flex-1 sm:flex-none"
                     onClick={() => setManagePinOpen(true)}
                     disabled={isPending}
                     title="Set Branch Admin Payments PIN"
@@ -628,6 +644,15 @@ export default function PaymentsContainer({
           initialFromDate={dateRange?.from}
           initialToDate={dateRange?.to ?? dateRange?.from}
         />
+
+        {isManagement && (
+          <ExportNationalIdPaymentsDialog
+            open={exportNationalIdOpen}
+            onOpenChange={setExportNationalIdOpen}
+            initialFromDate={dateRange?.from}
+            initialToDate={dateRange?.to ?? dateRange?.from}
+          />
+        )}
 
         {isManagement && (
           <ManagePaymentsPinDialog

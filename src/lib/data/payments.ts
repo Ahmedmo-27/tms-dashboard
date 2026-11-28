@@ -266,3 +266,26 @@ export async function verifyPaymentsPin(
   }
 }
 
+export async function downloadNationalIdPaymentsExcel(
+  startDate: string,
+  endDate: string
+): Promise<void> {
+  const response = await tms.get("/admin/payments/export-national-id", {
+    params: { startDate, endDate },
+    responseType: "blob",
+  });
+
+  const blob = new Blob([response.data], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `payments-national-id-${startDate}-to-${endDate}.xlsx`;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
