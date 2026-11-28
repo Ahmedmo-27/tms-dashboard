@@ -23,6 +23,10 @@ import {
 import { ChartCard } from "../chart-card";
 import { BarList } from "../charts";
 import { downloadCsv } from "../csv";
+import { downloadXlsx } from "../xlsx";
+import { coachWorkbook } from "./coach-export";
+import { loadCoachPurchases, loadPackagePrices } from "./export-loaders";
+import toast from "react-hot-toast";
 import { DataTable, type DataColumn } from "../data-table";
 import { EmptyState, FinanceError, FinanceLoading, FinancePage } from "../finance-page";
 import { formatDateTime, formatMoney, formatNumber } from "../format";
@@ -67,6 +71,29 @@ export function CoachPackagesView() {
   );
   const ranking = useFinanceData(financeApi.coachHours, {}, { enabled: !coachId });
 
+  const [exporting, setExporting] = useState<string | null>(null);
+  const exportCoach = async (d: CoachUsageData) => {
+    setExporting("…");
+    try {
+      const range = { startDate: usage.startDate, endDate: usage.endDate, locationId: usage.locationId };
+      const classTitles = [...new Set((d.byClass ?? []).map((c) => c.classTitle))];
+      const [credited, packages] = await Promise.all([
+        d.byClass
+          ? loadCoachPurchases(d.coach.name, classTitles, range, (done, total) => setExporting(`${done}/${total}`))
+          : Promise.resolve(undefined),
+        loadPackagePrices(usage.locationId),
+      ]);
+      const file = `coach-${d.coach.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "coach"}-${d.range.startDate}-to-${d.range.endDate}`;
+      downloadXlsx(file, coachWorkbook(d, { purchases: credited?.purchases, missingClasses: credited?.missingClasses, packages }));
+      if (credited?.missingClasses.length)
+        toast.error(`${credited.missingClasses.length} class(es) couldn't be loaded; they're listed on the Summary sheet.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Export failed");
+    } finally {
+      setExporting(null);
+    }
+  };
+
   const active = coachId ? usage : ranking;
   const coachPicker = (
     <Select value={coachId || "none"} onValueChange={(v) => setParams({ coachId: v === "none" ? undefined : v })}>
@@ -90,6 +117,21 @@ export function CoachPackagesView() {
       description="Every package used in a coach's sessions, member by member."
       icon={ClipboardList}
       filters={coachPicker}
+      actions={
+        coachId ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-10 gap-1.5"
+            disabled={!usage.data || exporting !== null}
+            title="Download everything on this page as an Excel file, one sheet per kind of data"
+            onClick={() => usage.data && exportCoach(usage.data)}
+          >
+            <Download className="h-4 w-4" />
+            {exporting ? `Exporting ${exporting}` : "Export"}
+          </Button>
+        ) : undefined
+      }
     >
       {active.error ? (
         <FinanceError message={active.error} onRetry={active.reload} />

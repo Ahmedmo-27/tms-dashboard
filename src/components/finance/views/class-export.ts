@@ -2,9 +2,9 @@ import type { ClassDayData, ClassDetailData } from "@/lib/data/finance";
 import { formatDateTime } from "../format";
 import type { XlsxCell, XlsxSheet } from "../xlsx";
 
-const pct = (v: number | null | undefined) => (v === null || v === undefined ? "" : Math.round(v * 10) / 10);
-const money = (v: number | null | undefined) => (v === null || v === undefined ? "" : Math.round(v * 100) / 100);
-const weekday = (dateKey: string) =>
+export const pct = (v: number | null | undefined) => (v === null || v === undefined ? "" : Math.round(v * 10) / 10);
+export const money = (v: number | null | undefined) => (v === null || v === undefined ? "" : Math.round(v * 100) / 100);
+export const weekday = (dateKey: string) =>
   new Date(`${dateKey}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 
 /** A package as priced in the package list (one row per branch copy of a name). */
@@ -27,9 +27,9 @@ export type ClassExportExtra = {
 };
 
 const KIND: Record<string, string> = { PACKAGE: "Package", DROP_IN: "Drop-in", NON_MEMBER: "Non-member drop-in" };
-const personKey = (name: string, phone: string) =>
+export const personKey = (name: string, phone: string) =>
   phone && phone.replace(/\D/g, "") ? phone.replace(/\D/g, "") : `name:${name.trim().toLowerCase()}`;
-const stats = (xs: number[]) =>
+export const stats = (xs: number[]) =>
   xs.length
     ? { min: Math.min(...xs), max: Math.max(...xs), avg: xs.reduce((a, b) => a + b, 0) / xs.length }
     : null;
@@ -297,55 +297,12 @@ export function classWorkbook(data: ClassDetailData, extra: ClassExportExtra = {
   ];
 
   // ---- What each package costs ----
-  const norm = (n: string) => n.trim().toLowerCase();
-  const usedHere = new Map<string, { name: string; bookings: number; attended: number; value: number | null }>();
-  for (const b of bookings) {
-    if (b.kind !== "PACKAGE") continue;
-    const e = usedHere.get(norm(b.packageName)) ?? { name: b.packageName, bookings: 0, attended: 0, value: b.sessionValue };
-    e.bookings++;
-    if (b.attended) e.attended++;
-    usedHere.set(norm(b.packageName), e);
-  }
-  for (const c of data.coaches)
-    for (const p of c.packages)
-      if (!usedHere.has(norm(p.name))) usedHere.set(norm(p.name), { name: p.name, bookings: 0, attended: 0, value: null });
-  const paidBy = new Map<string, { name: string; amounts: number[] }>();
-  for (const p of data.purchases) {
-    const e = paidBy.get(norm(p.packageName)) ?? { name: p.packageName, amounts: [] };
-    e.amounts.push(p.amount);
-    paidBy.set(norm(p.packageName), e);
-  }
-  const relevant = new Set([...usedHere.keys(), ...paidBy.keys()]);
-  const listed = (extra.packages ?? []).filter((p) => relevant.has(norm(p.name)));
-  const listedNames = new Set(listed.map((p) => norm(p.name)));
-  const priceTail = (key: string): XlsxCell[] => {
-    const paid = stats(paidBy.get(key)?.amounts ?? []);
-    const used = usedHere.get(key);
-    return [paidBy.get(key)?.amounts.length ?? 0, money(paid?.min), money(paid?.max), money(paid?.avg), used?.bookings ?? 0, used?.attended ?? 0];
-  };
-  const priceRows: XlsxCell[][] = [
-    [
-      "Package", "Branch", "Category", "Sessions", "Expiry", "List price (EGP)", "Price per session (EGP)", "Hidden",
-      "Bought in period", "Lowest paid (EGP)", "Highest paid (EGP)", "Average paid (EGP)", "Bookings in this class", "Attended in this class",
-    ],
-    ...[...listed]
-      .sort((a, b) => a.name.localeCompare(b.name) || a.branch.localeCompare(b.branch))
-      .map((p) => [
-        p.name, p.branch, p.category, p.sessions, p.expiry, money(p.price),
-        p.price != null && p.sessions ? money(p.price / p.sessions) : "", p.hidden ? "Yes" : "No",
-        ...priceTail(norm(p.name)),
-      ]),
-    // Packages seen in this class that aren't in the price list (renamed or deleted since).
-    ...[...relevant]
-      .filter((k) => !listedNames.has(k))
-      .map((k) => {
-        const used = usedHere.get(k);
-        return [
-          paidBy.get(k)?.name ?? used?.name ?? k, "Not in package list", "", "", "", "",
-          used?.value != null ? money(used.value) : "", "", ...priceTail(k),
-        ];
-      }),
-  ];
+  const priceRows = packagePriceRows(
+    bookings.filter((b) => b.kind === "PACKAGE").map((b) => ({ name: b.packageName, attended: b.attended, sessionValue: b.sessionValue })),
+    data.purchases.map((p) => ({ name: p.packageName, amount: p.amount })),
+    data.coaches.flatMap((c) => c.packages.map((p) => p.name)),
+    extra.packages ?? [],
+  );
 
   const dropInRows: XlsxCell[][] = [
     ["Date & time", "Day", "Branch", "Coaches", "Name", "Phone", "Member or not", "Attended", "Paid (EGP)"],
@@ -419,4 +376,62 @@ export function classWorkbook(data: ClassDetailData, extra: ClassExportExtra = {
     { name: "Package mix", rows: packageMix },
   );
   return sheets;
+}
+
+/**
+ * One row per priced package (per branch) that was booked or bought here, with what members
+ * actually paid; packages no longer in the price list are listed at the end.
+ */
+export function packagePriceRows(
+  uses: { name: string; attended: boolean; sessionValue: number | null }[],
+  bought: { name: string; amount: number }[],
+  otherNames: string[],
+  packages: ClassExportPackage[],
+): XlsxCell[][] {
+  const norm = (n: string) => n.trim().toLowerCase();
+  const usedHere = new Map<string, { name: string; bookings: number; attended: number; value: number | null }>();
+  for (const u of uses) {
+    const e = usedHere.get(norm(u.name)) ?? { name: u.name, bookings: 0, attended: 0, value: u.sessionValue };
+    e.bookings++;
+    if (u.attended) e.attended++;
+    usedHere.set(norm(u.name), e);
+  }
+  for (const n of otherNames) if (!usedHere.has(norm(n))) usedHere.set(norm(n), { name: n, bookings: 0, attended: 0, value: null });
+  const paidBy = new Map<string, { name: string; amounts: number[] }>();
+  for (const b of bought) {
+    const e = paidBy.get(norm(b.name)) ?? { name: b.name, amounts: [] };
+    e.amounts.push(b.amount);
+    paidBy.set(norm(b.name), e);
+  }
+  const relevant = new Set([...usedHere.keys(), ...paidBy.keys()]);
+  const listed = packages.filter((p) => relevant.has(norm(p.name)));
+  const listedNames = new Set(listed.map((p) => norm(p.name)));
+  const tail = (key: string): XlsxCell[] => {
+    const paid = stats(paidBy.get(key)?.amounts ?? []);
+    const used = usedHere.get(key);
+    return [paidBy.get(key)?.amounts.length ?? 0, money(paid?.min), money(paid?.max), money(paid?.avg), used?.bookings ?? 0, used?.attended ?? 0];
+  };
+  return [
+    [
+      "Package", "Branch", "Category", "Sessions", "Expiry", "List price (EGP)", "Price per session (EGP)", "Hidden",
+      "Bought in period", "Lowest paid (EGP)", "Highest paid (EGP)", "Average paid (EGP)", "Bookings here", "Attended here",
+    ],
+    ...[...listed]
+      .sort((a, b) => a.name.localeCompare(b.name) || a.branch.localeCompare(b.branch))
+      .map((p) => [
+        p.name, p.branch, p.category, p.sessions, p.expiry, money(p.price),
+        p.price != null && p.sessions ? money(p.price / p.sessions) : "", p.hidden ? "Yes" : "No",
+        ...tail(norm(p.name)),
+      ]),
+    // Packages seen here that aren't in the price list (renamed or deleted since).
+    ...[...relevant]
+      .filter((k) => !listedNames.has(k))
+      .map((k) => {
+        const used = usedHere.get(k);
+        return [
+          paidBy.get(k)?.name ?? used?.name ?? k, "Not in package list", "", "", "", "",
+          used?.value != null ? money(used.value) : "", "", ...tail(k),
+        ];
+      }),
+  ];
 }

@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/select";
 import {
   financeApi,
-  type ClassDayData,
   type ClassDetailCoach,
   type ClassDetailData,
   type ClassDetailPurchase,
@@ -25,53 +24,8 @@ import { ClassHistoryCard } from "./class-history-card";
 import { downloadCsv } from "../csv";
 import { downloadXlsx } from "../xlsx";
 import { classWorkbook, type ClassExportExtra } from "./class-export";
-import { getPackages } from "@/lib/data/package";
+import { loadEach, loadPackagePrices } from "./export-loaders";
 import toast from "react-hot-toast";
-
-/** Loads what the page doesn't hold: every day's bookings (4 at a time) and the package price list. */
-async function loadExportExtra(
-  d: ClassDetailData,
-  locationId: string | undefined,
-  onProgress: (done: number, total: number) => void,
-): Promise<ClassExportExtra> {
-  const packagesP = getPackages(locationId)
-    .then((list) =>
-      list.map((p) => {
-        const price = Number(p.price);
-        const sessions = Number(p.numberOfSessions);
-        return {
-          name: p.name,
-          branch: p.branchLabel ?? "All branches",
-          category: p.category,
-          sessions: Number.isFinite(sessions) && sessions > 0 ? sessions : null,
-          expiry: p.expiryPeriod ? `${p.expiryPeriod} days` : "",
-          price: Number.isFinite(price) ? price : null,
-          hidden: Boolean(p.hidden),
-        };
-      }),
-    )
-    .catch(() => undefined);
-
-  if (!d.days) return { packages: await packagesP };
-  const keys = d.days.map((x) => x.date);
-  const days: ClassDayData[] = [];
-  const missingDays: string[] = [];
-  let next = 0;
-  onProgress(0, keys.length);
-  const worker = async () => {
-    while (next < keys.length) {
-      const date = keys[next++];
-      try {
-        days.push(await financeApi.classDay({ classTitle: d.classTitle, date, locationId }));
-      } catch {
-        missingDays.push(date);
-      }
-      onProgress(days.length + missingDays.length, keys.length);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(4, keys.length) }, worker));
-  return { days, missingDays: missingDays.sort(), packages: await packagesP };
-}
 import { DataTable } from "../data-table";
 import { EmptyState, FinanceError, FinanceLoading, FinancePage } from "../finance-page";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatPercent } from "../format";
@@ -174,6 +128,22 @@ export function ClassDetailView() {
 }
 
 const coachTotal = (r: ClassDetailCoach): number => r.dropInRevenue + r.packageValue + r.packageRevenue;
+
+/** Loads what the page doesn't hold: every day's bookings (4 at a time) and the package price list. */
+async function loadExportExtra(
+  d: ClassDetailData,
+  locationId: string | undefined,
+  onProgress: (done: number, total: number) => void,
+): Promise<ClassExportExtra> {
+  const packagesP = loadPackagePrices(locationId);
+  if (!d.days) return { packages: await packagesP };
+  const { results, failed } = await loadEach(
+    d.days.map((x) => x.date),
+    (date) => financeApi.classDay({ classTitle: d.classTitle, date, locationId }),
+    onProgress,
+  );
+  return { days: results, missingDays: failed.sort(), packages: await packagesP };
+}
 
 function slug(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "class";
