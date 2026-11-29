@@ -40,7 +40,7 @@ const timeOf = (iso: string) =>
 
 /** The class's history: money per period, and every day it ran with what happened that day. */
 export function ClassHistoryCard({ data }: { data: ClassDetailData }) {
-  const days = useMemo(() => data.days ?? [], [data.days]);
+  const days = useMemo(() => (data.days ?? []).filter((d) => d.sessions > 0), [data.days]);
   const coachOptions = useMemo(
     () => [...new Set(days.flatMap((d) => d.coaches))].filter((c) => c !== "No coach assigned").sort((a, b) => a.localeCompare(b)),
     [days],
@@ -62,11 +62,9 @@ export function ClassHistoryCard({ data }: { data: ClassDetailData }) {
       { header: "Drop-ins", value: (r) => r.dropIns },
       { header: "Drop-in revenue (EGP)", value: (r) => r.dropInRevenue },
       { header: "Package value used (EGP)", value: (r) => r.packageValue },
-      { header: "Packages bought", value: (r) => r.packagesBought },
-      { header: "New", value: (r) => r.newPackages },
-      { header: "Renewals", value: (r) => r.renewals },
-      { header: "Package sales (EGP)", value: (r) => r.packageRevenue },
-      { header: "Not linked purchases", value: (r) => r.otherPurchases },
+      { header: "New (first-timers)", value: (r) => r.allNewPackages ?? r.newPackages },
+      { header: "Renewals", value: (r) => r.allRenewals ?? r.renewals },
+      { header: "New packages used today (EGP)", value: (r) => r.newPackagesUsedTodayRevenue ?? 0 },
       { header: "Total brought in (EGP)", value: (r) => r.totalRevenue },
     ]);
 
@@ -81,8 +79,8 @@ export function ClassHistoryCard({ data }: { data: ClassDetailData }) {
         <div className="space-y-1.5">
           <CardTitle className="text-sm font-semibold">History</CardTitle>
           <CardDescription className="text-xs">
-            Every day {data.classTitle} ran or a package for it was bought, newest first. Click a day to see each
-            session, who came, how they paid, and the packages bought that day.
+            Every day {data.classTitle} ran, newest first. Click a day to see each session, who came, how they paid,
+            and the packages bought that day.
           </CardDescription>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -168,20 +166,38 @@ export function ClassHistoryCard({ data }: { data: ClassDetailData }) {
               key: "dropins",
               header: "Drop-ins",
               align: "right",
-              sortValue: (r) => r.dropIns,
-              cell: (r) => <span title={`${r.attendedDropIns} attended · ${formatMoney(r.dropInRevenue)} paid`}>{formatNumber(r.dropIns)}</span>,
+              sortValue: (r) => r.dropInRevenue,
+              cell: (r) => (
+                <span title={`${formatNumber(r.dropIns)} drop-ins · ${formatNumber(r.attendedDropIns)} attended`}>
+                  {formatMoney(r.dropInRevenue)}
+                </span>
+              ),
             },
             {
               key: "bought",
-              header: "Packages bought",
+              header: "New / Renewals",
               align: "right",
-              sortValue: (r) => r.packagesBought,
+              sortValue: (r) => (r.allNewPackages ?? r.newPackages) + (r.allRenewals ?? r.renewals),
+              cell: (r) => {
+                const newCount = r.allNewPackages ?? r.newPackages;
+                const renewalCount = r.allRenewals ?? r.renewals;
+                return (
+                  <span className="whitespace-nowrap">
+                    {formatNumber(newCount)} new · {formatNumber(renewalCount)} ren
+                  </span>
+                );
+              },
+            },
+            {
+              key: "newPkgUsed",
+              header: "New pkg brought in",
+              align: "right",
+              sortValue: (r) => r.newPackagesUsedTodayRevenue ?? 0,
               cell: (r) => (
                 <span
-                  title={`${r.newPackages} new · ${r.renewals} renewals · ${formatMoney(r.packageRevenue)}${r.otherPurchases ? `\n${r.otherPurchases} more not linked to a coach` : ""}`}
+                  title={`${formatNumber(r.newPackagesUsedTodayCount ?? 0)} first-timer packages bought & used on ${data.classTitle} this day`}
                 >
-                  {formatNumber(r.packagesBought)}
-                  {r.otherPurchases ? <span className="text-muted-foreground"> +{r.otherPurchases}</span> : null}
+                  {formatMoney(r.newPackagesUsedTodayRevenue ?? 0)}
                 </span>
               ),
             },
