@@ -168,8 +168,8 @@ export function ClassHistoryCard({ data }: { data: ClassDetailData }) {
               align: "right",
               sortValue: (r) => r.dropInRevenue,
               cell: (r) => (
-                <span title={`${formatNumber(r.dropIns)} drop-ins · ${formatNumber(r.attendedDropIns)} attended`}>
-                  {formatMoney(r.dropInRevenue)}
+                <span className="whitespace-nowrap" title={`${formatNumber(r.attendedDropIns)} attended`}>
+                  {formatNumber(r.dropIns)} · {formatMoney(r.dropInRevenue)}
                 </span>
               ),
             },
