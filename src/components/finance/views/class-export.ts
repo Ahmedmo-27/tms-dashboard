@@ -1,6 +1,7 @@
 import type { ClassDayData, ClassDetailData } from "@/lib/data/finance";
 import { formatDateTime } from "../format";
 import type { XlsxCell, XlsxSheet } from "../xlsx";
+import { classPaymentRows, PAYMENT_HEADER, paymentCells } from "./class-payments";
 
 export const pct = (v: number | null | undefined) => (v === null || v === undefined ? "" : Math.round(v * 10) / 10);
 export const money = (v: number | null | undefined) => (v === null || v === undefined ? "" : Math.round(v * 100) / 100);
@@ -364,6 +365,7 @@ export function classWorkbook(data: ClassDetailData, extra: ClassExportExtra = {
       { name: "Attendance (who came)", rows: [bookingHeader, ...attendedRows.map(bookingRow)] },
       { name: "All bookings", rows: [bookingHeader, ...bookings.map(bookingRow)] },
       { name: "Drop-ins", rows: dropInRows },
+      { name: "Payments (who paid)", rows: [PAYMENT_HEADER, ...classPaymentRows(extra.days).map(paymentCells)] },
     );
   }
   sheets.push({ name: "New packages", rows: newPackageRows });
