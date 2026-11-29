@@ -39,7 +39,7 @@ const digits = (s: string) => s.replace(/\D/g, "");
 /**
  * One row per person per session (drop-ins and package bookings), plus packages bought that day
  * by people who did not book this class that day. Mirrors how the API counts each day:
- * - a drop-in with no recorded payment is counted at the class price;
+ * - a drop-in with no recorded payment (WILL_PAY, not settled) counts as 0 until it is paid;
  * - package value counts only when the member came;
  * - "New package today" = a first-ever package for this class bought that day and used on it that day.
  */
@@ -64,8 +64,8 @@ export function classPaymentRows(days: ClassDayData[], coach = "all"): ClassPaym
           attended: a.attended,
         };
         if (a.kind !== "PACKAGE") {
-          const assumed = a.paidAmount === null;
-          const paid = a.paidAmount ?? s.classPrice ?? 0;
+          const unpaid = a.paidAmount === null;
+          const paid = a.paidAmount ?? 0;
           rows.push({
             ...base,
             status: a.kind === "DROP_IN" ? "Drop-in (member)" : "Drop-in (non-member)",
@@ -75,7 +75,7 @@ export function classPaymentRows(days: ClassDayData[], coach = "all"): ClassPaym
             paymentMethod: "",
             sessionValue: null,
             countedInDayTotal: paid,
-            note: assumed ? "No payment recorded; counted at the class price" : "",
+            note: unpaid ? "Will pay: not paid yet, counted as 0 until settled" : "",
           });
           continue;
         }
