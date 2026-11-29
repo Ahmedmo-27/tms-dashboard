@@ -21,7 +21,10 @@ import {
 } from "@/lib/data/finance";
 import { cn } from "@/lib/utils";
 import { ColumnChart, type Series } from "../charts";
-import { downloadCsv } from "../csv";
+import { downloadXlsx, type XlsxCell } from "../xlsx";
+import toast from "react-hot-toast";
+import { classPaymentRows, PAYMENT_HEADER, paymentCells } from "./class-payments";
+import { loadEach } from "./export-loaders";
 import { DataTable } from "../data-table";
 import { formatBucket, formatDate, formatMoney, formatNumber, formatPercent } from "../format";
 import { useFinanceFilters } from "../use-finance-data";
@@ -49,24 +52,46 @@ export function ClassHistoryCard({ data }: { data: ClassDetailData }) {
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(() => (coach === "all" ? days : days.filter((d) => d.coaches.includes(coach))), [days, coach]);
 
-  const exportCsv = () =>
-    downloadCsv(`class-${data.classTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-history-${data.range.startDate}-to-${data.range.endDate}`, rows, [
-      { header: "Date", value: (r) => r.date },
-      { header: "Day", value: (r) => weekday(r.date) },
-      { header: "Sessions", value: (r) => r.sessions },
-      { header: "Coaches", value: (r) => r.coaches.join("; ") },
-      { header: "Booked", value: (r) => r.booked },
-      { header: "Attended", value: (r) => r.attended },
-      { header: "Show-up %", value: (r) => r.attendanceRate ?? "" },
-      { header: "Paid package bookings", value: (r) => r.packageUses },
-      { header: "Drop-ins", value: (r) => r.dropIns },
-      { header: "Drop-in revenue (EGP)", value: (r) => r.dropInRevenue },
-      { header: "Package value used (EGP)", value: (r) => r.packageValue },
-      { header: "New (first-timers)", value: (r) => r.allNewPackages ?? r.newPackages },
-      { header: "Renewals", value: (r) => r.allRenewals ?? r.renewals },
-      { header: "New packages used today (EGP)", value: (r) => r.newPackagesUsedTodayRevenue ?? 0 },
-      { header: "Total brought in (EGP)", value: (r) => r.totalRevenue },
-    ]);
+  const { locationId } = useFinanceFilters();
+  const [exporting, setExporting] = useState<string | null>(null);
+
+  /** Day-by-day totals plus one row per person who paid (drop-in or package) on each day. */
+  const exportXlsx = async () => {
+    setExporting("…");
+    try {
+      const { results, failed } = await loadEach(
+        rows.map((r) => r.date),
+        (date) => financeApi.classDay({ classTitle: data.classTitle, date, locationId }),
+        (done, total) => setExporting(`${done}/${total}`),
+      );
+      const payments = classPaymentRows(results, coach);
+      const dayRows: XlsxCell[][] = [
+        [
+          "Date", "Day", "Sessions", "Coaches", "Booked", "Attended", "Show-up %", "Paid package bookings", "Drop-ins",
+          "Drop-in revenue (EGP)", "Package value used (EGP)", "New (first-timers)", "Renewals",
+          "New packages used today (EGP)", "Total brought in (EGP)",
+        ],
+        ...[...rows].sort((a, b) => b.date.localeCompare(a.date)).map((r) => [
+          r.date, weekday(r.date), r.sessions, r.coaches.join(", "), r.booked, r.attended, r.attendanceRate ?? "",
+          r.packageUses, r.dropIns, r.dropInRevenue, r.packageValue, r.allNewPackages ?? r.newPackages,
+          r.allRenewals ?? r.renewals, r.newPackagesUsedTodayRevenue ?? 0, r.totalRevenue,
+        ]),
+      ];
+      const sheets = [
+        { name: "Payments (who paid)", rows: [PAYMENT_HEADER, ...payments.map(paymentCells)] },
+        { name: "Day by day", rows: dayRows },
+      ];
+      if (failed.length) sheets.push({ name: "Not loaded", rows: [["Days that could not be loaded"], ...failed.sort().map((d) => [d])] });
+      const slug = data.classTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const who = coach === "all" ? "" : `-${coach.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+      downloadXlsx(`class-${slug}${who}-history-${data.range.startDate}-to-${data.range.endDate}`, sheets);
+      if (failed.length) toast.error(`${failed.length} day(s) couldn't be loaded; they're listed on the "Not loaded" sheet.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Export failed");
+    } finally {
+      setExporting(null);
+    }
+  };
 
   if (!data.days) return null;
 
@@ -97,9 +122,9 @@ export function ClassHistoryCard({ data }: { data: ClassDetailData }) {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={exportCsv} disabled={!rows.length}>
+          <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={exportXlsx} disabled={!rows.length || exporting !== null}>
             <Download className="h-4 w-4" />
-            Export
+            {exporting ? `Exporting ${exporting}` : "Export"}
           </Button>
         </div>
       </CardHeader>
