@@ -187,6 +187,14 @@ export type ClassDetailDay = {
   packageRevenue: number;
   /** Purchases that day not linked to any coach of this class. */
   otherPurchases: number;
+  /** All first-timer packages bought that day (regardless of coach link). */
+  allNewPackages?: number;
+  /** All renewal packages bought that day (regardless of coach link). */
+  allRenewals?: number;
+  /** First-timer packages bought that day and used on this class on that same day. */
+  newPackagesUsedTodayCount?: number;
+  /** Total EGP brought in from first-timer packages bought that day and used on this class on that same day. */
+  newPackagesUsedTodayRevenue?: number;
   totalRevenue: number;
 };
 
