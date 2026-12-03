@@ -57,6 +57,35 @@ describe("MemberNotesButton", () => {
     expect(openRow).not.toHaveBeenCalled();
   });
 
+  it("keeps a half-written note when the click lands outside the pop-up", async () => {
+    render(<MemberNotesButton uid="u1" memberName="Sample Member" />);
+    await userEvent.click(screen.getByRole("button", { name: "Notes for Sample Member" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: "Add note" }));
+    await userEvent.type(dialog.getByLabelText("Note"), "Half");
+
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]')!;
+    await userEvent.click(overlay);
+    expect(dialog.getByLabelText("Note")).toHaveValue("Half");
+
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(overlay);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("lets you retry a save after the connection drops", async () => {
+    actions.addMemberNoteAction.mockRejectedValueOnce(new Error("Failed to fetch"));
+    render(<MemberNotesButton uid="u1" memberName="Sample Member" />);
+    await userEvent.click(screen.getByRole("button", { name: "Notes for Sample Member" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: "Add note" }));
+    await userEvent.type(dialog.getByLabelText("Note"), "Keep me");
+    await userEvent.click(dialog.getByRole("button", { name: "Save note" }));
+
+    expect(dialog.getByLabelText("Note")).toHaveValue("Keep me");
+    expect(dialog.getByRole("button", { name: "Save note" })).toBeEnabled();
+  });
+
   it("is hidden from roles that cannot keep notes", () => {
     auth.role = "accountant";
     render(<MemberNotesButton uid="u1" memberName="Sample Member" />);

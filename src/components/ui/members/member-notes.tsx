@@ -15,6 +15,20 @@ import {
 import { cn } from "@/lib/utils";
 import { MEMBER_NOTE_MAX_LENGTH, type MemberNote } from "@/types/member-notes";
 
+/** A server action rejects, rather than returning, when the connection drops. */
+async function settle<T>(
+  action: Promise<T>
+): Promise<T | { success: false; message: string }> {
+  try {
+    return await action;
+  } catch {
+    return {
+      success: false,
+      message: "Could not reach the server. Check your connection and try again.",
+    };
+  }
+}
+
 const formatDate = (value: string) =>
   formatInTimeZone(new Date(value), "Africa/Cairo", "dd MMM yyyy, hh:mm a");
 
@@ -88,7 +102,7 @@ export function MemberNotes({
 
   const load = useCallback(async () => {
     setLoadError(null);
-    const result = await getMemberNotesAction(uid);
+    const result = await settle(getMemberNotesAction(uid));
     if (result.success) setNotes(result.data);
     else setLoadError(result.message);
   }, [uid]);
@@ -99,7 +113,7 @@ export function MemberNotes({
 
   const add = async (text: string) => {
     setSaving(true);
-    const result = await addMemberNoteAction(uid, text);
+    const result = await settle(addMemberNoteAction(uid, text));
     setSaving(false);
     if (!result.success) return void toast.error(result.message);
     setNotes((current) => [result.data, ...(current ?? [])]);
@@ -109,7 +123,7 @@ export function MemberNotes({
 
   const edit = async (noteId: string, text: string) => {
     setSaving(true);
-    const result = await updateMemberNoteAction(uid, noteId, text);
+    const result = await settle(updateMemberNoteAction(uid, noteId, text));
     setSaving(false);
     if (!result.success) return void toast.error(result.message);
     setNotes((current) =>
@@ -121,7 +135,7 @@ export function MemberNotes({
 
   const remove = async (noteId: string) => {
     setSaving(true);
-    const result = await deleteMemberNoteAction(uid, noteId);
+    const result = await settle(deleteMemberNoteAction(uid, noteId));
     setSaving(false);
     if (!result.success) return void toast.error(result.message);
     setNotes((current) => (current ?? []).filter((note) => note.id !== noteId));

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ export function MemberNotesButton({
   memberName: string;
 }) {
   const user = useAppSelector((state) => state.auth.user);
+  const contentRef = useRef<HTMLDivElement>(null);
   if (!canKeepMemberNotes(user?.role as string | undefined)) return null;
 
   return (
@@ -42,7 +44,16 @@ export function MemberNotesButton({
             Notes
           </Button>
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent
+          ref={contentRef}
+          onInteractOutside={(event) => {
+            // A stray click outside must not throw away a half-written note.
+            const drafts = contentRef.current?.querySelectorAll("textarea") ?? [];
+            if ([...drafts].some((draft) => draft.value.trim())) {
+              event.preventDefault();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="pr-6">{memberName}</DialogTitle>
             <DialogDescription className="sr-only">
