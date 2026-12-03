@@ -3,6 +3,7 @@ import {
   enrichCancellationSessionDates,
   resolveAdjustmentSessionDate,
 } from "@/lib/utils/adjustment-session-date";
+import { isOpenGymPackage } from "@/lib/utils/open-gym";
 
 const toDayKey = (val: any): string => {
   if (!val) return "";
@@ -225,9 +226,11 @@ export const parseMembers = (members: any): Member[] => {
           ? pkg.remainingClasses
           : (Number(pkg.remainingClasses) || 0);
 
-      const isSpaceEligible =
-        pkgName &&
-        /spacer\s*mix|open\s*gym|ultimate\s*mindspacer|space\s*membership/i.test(pkgName);
+      const category: string | undefined = pkg.pkgId?.category;
+      const isSpaceEligible = category
+        ? isOpenGymPackage(category)
+        : pkgName &&
+          /spacer\s*mix|open\s*gym|ultimate\s*mindspacer|space\s*membership/i.test(pkgName);
 
       let effectiveStatus = rawStatus;
       if (rawStatus !== "DELETED") {
@@ -289,6 +292,8 @@ export const parseMembers = (members: any): Member[] => {
             rowId: String(invitation.rowId),
           })
         ),
+        category,
+        includesClasses: (pkg.pkgId?.opensClasses?.length ?? 0) > 0,
       };
       parsedPackages.push(parsedPackage);
     });

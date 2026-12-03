@@ -30,6 +30,7 @@ import { FreezePackageDialog } from "@/components/ui/dialogs/freeze/freeze-packa
 import { adminUnfreezePackageAction } from "@/lib/actions/freeze-actions";
 import toast from "react-hot-toast";
 import { getActionErrorMessage } from "@/lib/utils/api-error-message";
+import { canRecordPastSessions } from "@/lib/utils/open-gym";
 import { format } from "date-fns";
 import { MobilePackageCard } from "./mobile-package-card";
 import { TablePagination } from "@/components/ui/table-pagination";
@@ -607,7 +608,7 @@ export default function Packages({
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onSelect={() => setActiveModal({ type: "record-previous", pkg })}
-                                  disabled={isFrozen || pkg.remainingClasses <= 0}
+                                  disabled={isFrozen || !canRecordPastSessions(pkg)}
                                   className="cursor-pointer"
                                 >
                                   <History className="h-4 w-4 mr-2" />

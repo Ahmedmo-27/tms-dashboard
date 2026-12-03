@@ -71,6 +71,9 @@ export type MemberPackage = {
   pkgEndDate: string;
   status: string;
   remainingClasses: number;
+  /** Catalog category, and whether the catalog package also opens classes. */
+  category?: string;
+  includesClasses?: boolean;
   adjustmentHistory: AdjustmentRecord[];
   attendance: { className: string; attendanceDate: string }[];
   freezeInfo?: FreezeInfo;

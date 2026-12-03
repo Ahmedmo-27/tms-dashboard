@@ -21,6 +21,7 @@ import { FreezePackageDialog } from "../dialogs/freeze/freeze-package-dialog";
 import { adminUnfreezePackageAction } from "@/lib/actions/freeze-actions";
 import toast from "react-hot-toast";
 import { getActionErrorMessage } from "@/lib/utils/api-error-message";
+import { canRecordPastSessions } from "@/lib/utils/open-gym";
 
 interface MobilePackageCardProps {
   pkg: MemberPackage;
@@ -111,7 +112,7 @@ export function MobilePackageCard({ pkg, uid }: MobilePackageCardProps) {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() => setActiveModal("record-previous")}
-                  disabled={isFrozen || pkg.remainingClasses <= 0}
+                  disabled={isFrozen || !canRecordPastSessions(pkg)}
                   className="cursor-pointer"
                 >
                   <History className="h-4 w-4 mr-2" />
