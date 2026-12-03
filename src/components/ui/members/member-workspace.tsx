@@ -42,6 +42,7 @@ import { OpenGymDropInDialog } from "@/components/ui/dialogs/open-gym/open-gym-d
 import { PtDropInDialog } from "@/components/ui/dialogs/pt/pt-drop-in-dialog";
 import { PtSettleDialog } from "@/components/ui/dialogs/pt/pt-settle-dialog";
 import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
+import { OpenGymInvitations } from "@/components/ui/members/open-gym-invitations";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -347,6 +348,8 @@ export function MemberWorkspace({
           </div>
         </div>
       )}
+
+      <OpenGymInvitations member={member} />
 
       <div className="p-4 sm:p-6">
         <Tabs value={tab} onValueChange={setTab}>

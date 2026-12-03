@@ -26,6 +26,7 @@ import { Coach } from "../../coaches/columns";
 import { CoachSearchSelect } from "@/components/ui/coach-search-select";
 import { getCoaches } from "@/lib/data/coaches";
 import { formatCategory, PACKAGE_CATEGORIES } from "@/lib/utils/catalog";
+import { isOpenGymPackage } from "@/lib/utils/open-gym";
 import { ClassRestrictionsEditor } from "../../packages/class-restrictions-editor";
 import { ManagementBranchField } from "@/components/ui/management-branch-field";
 import { useManagementBranchSelection } from "@/lib/hooks/use-management-branch-selection";
@@ -41,6 +42,7 @@ interface ActionState {
     expiryPeriod: string;
     price: string;
     notes?: string;
+    openGymInvitations?: string;
     category: string;
     coachId?: string;
     opensClasses: string[];
@@ -107,6 +109,7 @@ export function AddPackageDialog({
         expiryPeriod: formData.get("expiryPeriod") as string,
         price: formData.get("price") as string,
         notes: (formData.get("notes") as string) ?? "",
+        openGymInvitations: (formData.get("openGymInvitations") as string) ?? "",
         category: formData.get("category") as string,
         coachId: formData.get("coachId") as string,
         opensClasses: selectedClassIds,
@@ -341,6 +344,25 @@ export function AddPackageDialog({
                 )}
               </div>
 
+              {isOpenGymPackage(selectedCategory) && (
+                <div className="space-y-2">
+                  <Label htmlFor="openGymInvitations" className="text-sm font-medium">
+                    Open gym invitations
+                  </Label>
+                  <Input
+                    id="openGymInvitations"
+                    name="openGymInvitations"
+                    type="number"
+                    min={0}
+                    max={999}
+                    step={1}
+                    defaultValue={state?.defaultValues?.openGymInvitations ?? "0"}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Guests a member can bring per subscription.
+                  </p>
+                </div>
+              )}
 
               {selectedCategory === "PERSONAL_TRAINING" && (
                 <div className="space-y-2">

@@ -273,6 +273,22 @@ export const parseMembers = (members: any): Member[] => {
         attendance: bundledAttendance,
         freezeInfo: pkg.freezeInfo,
         price: parsedPrice,
+        memberPackageId: pkg._id?.toString(),
+        invitationsTotal: Number(pkg.invitationsTotal) || 0,
+        invitationsLeft: Number(pkg.invitationsLeft) || 0,
+        // From the API's own status: it keeps a package usable for the whole of
+        // its last day, which effectiveStatus above does not.
+        canInvite:
+          rawStatus === "ACTIVE" && !isFrozen && Number(pkg.invitationsTotal) > 0,
+        openGymInvitations: (pkg.openGymInvitations ?? []).map(
+          (invitation: any) => ({
+            guestName: invitation.guestName,
+            guestPhone: invitation.guestPhone,
+            usedAt: invitation.usedAt,
+            dayId: String(invitation.dayId),
+            rowId: String(invitation.rowId),
+          })
+        ),
       };
       parsedPackages.push(parsedPackage);
     });

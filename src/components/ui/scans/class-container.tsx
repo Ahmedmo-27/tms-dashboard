@@ -54,6 +54,8 @@ export interface ClassScan {
   /** Package the visit was charged to, when the row records it. */
   pkgId?: string;
   isGuest?: boolean;
+  /** Member whose open gym invitation this guest came in on. */
+  invitedBy?: { id?: string; name: string };
   coachId?: string;
   coachName?: string;
 }

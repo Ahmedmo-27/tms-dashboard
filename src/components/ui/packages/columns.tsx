@@ -41,6 +41,8 @@ export type Package = {
   category: string;
   price: string | number;
   notes?: string;
+  /** Open gym guest invitations each subscription comes with. */
+  openGymInvitations?: number;
   hidden?: boolean;
   isDeprecated?: boolean;
   locationId?: string | { _id?: string; branchName?: string; location?: string };
@@ -168,6 +170,11 @@ export function createColumns(
               </p>
             )}
             <div className="flex flex-wrap gap-1 mt-1">
+              {Number(row.original.openGymInvitations) > 0 && (
+                <Badge variant="outline" className="text-[10px]">
+                  {row.original.openGymInvitations} invitations
+                </Badge>
+              )}
               {coachName && (
                 <Badge variant="outline" className="text-[10px]">
                   Coach: {coachName}

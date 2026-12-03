@@ -170,6 +170,12 @@ export const parseDailyAttendance = (scans: any) => {
       rowId: getId(scan._id),
       pkgId: getId(scan.pkgId),
       isGuest: !scan.uid && Boolean(scan.guestName || scan.guestPhone),
+      invitedBy: scan.invitedBy
+        ? {
+            id: getMemberId(scan.invitedBy),
+            name: scan.invitedBy.name || "a member",
+          }
+        : undefined,
     };
     output.openGym.push(parsedScan);
   });

@@ -34,6 +34,7 @@ export async function addPackageAction(_prevState: any, formData: FormData) {
   const rawRestrictions = formData.get("classRestrictions") as string | null;
   const coachId = (formData.get("coachId") as string) || undefined;
   const notesRaw = formData.get("notes");
+  const invitationsRaw = formData.get("openGymInvitations");
 
   const pkg = {
     _id: "newId",
@@ -43,6 +44,8 @@ export async function addPackageAction(_prevState: any, formData: FormData) {
     expiryPeriod: formData.get("expiryPeriod") as string,
     category: formData.get("category") as string,
     notes: typeof notesRaw === "string" ? notesRaw.trim() : "",
+    openGymInvitations:
+      typeof invitationsRaw === "string" ? invitationsRaw.trim() || "0" : undefined,
     coachId: coachId && coachId.trim() !== "" ? coachId.trim() : undefined,
     opensClasses: (formData.getAll("opensClasses") as string[]).filter(
       (id) => id.trim() !== ""

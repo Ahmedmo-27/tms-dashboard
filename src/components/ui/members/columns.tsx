@@ -54,6 +54,15 @@ export type FreezeInfo = {
   freezeHistory?: FreezeHistory[];
 };
 
+export type OpenGymInvitation = {
+  guestName: string;
+  guestPhone: string;
+  usedAt: string;
+  /** The guest's check-in row in the open gym list. */
+  dayId: string;
+  rowId: string;
+};
+
 export type MemberPackage = {
   _id: string;
   name: string;
@@ -65,6 +74,13 @@ export type MemberPackage = {
   attendance: { className: string; attendanceDate: string }[];
   freezeInfo?: FreezeInfo;
   price?: number;
+  /** Id of this subscription; `_id` is the catalog package and can repeat. */
+  memberPackageId?: string;
+  invitationsTotal?: number;
+  invitationsLeft?: number;
+  /** Active and comes with invitations (there may be none left). */
+  canInvite?: boolean;
+  openGymInvitations?: OpenGymInvitation[];
 };
 
 export type Booking = {
