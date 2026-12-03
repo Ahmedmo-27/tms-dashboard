@@ -13,6 +13,7 @@ import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
+import { MemberNotesButton } from "@/components/ui/members/member-notes-button";
 
 export type AdjustmentRecord = {
   date: string;
@@ -128,7 +129,11 @@ function MemberActionCell({ member }: { member: Member }) {
   const [showEditDialog, setShowEditDialog] = useState(false);
 
   return (
-    <div onClick={(event) => event.stopPropagation()}>
+    <div
+      className="flex items-center justify-end gap-1"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <MemberNotesButton uid={member.id} memberName={member.name} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="h-8 w-8 p-0 touch-manipulation">

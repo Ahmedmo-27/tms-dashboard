@@ -12,6 +12,7 @@ import {
   getMemberNotesAction,
   updateMemberNoteAction,
 } from "@/lib/actions/member-note-actions";
+import { cn } from "@/lib/utils";
 import { MEMBER_NOTE_MAX_LENGTH, type MemberNote } from "@/types/member-notes";
 
 const formatDate = (value: string) =>
@@ -71,7 +72,13 @@ function NoteEditor({
  * Private notes the signed-in account keeps about a member. The API only ever
  * returns the caller's own notes, and no member-facing endpoint includes them.
  */
-export function MemberNotes({ uid }: { uid: string }) {
+export function MemberNotes({
+  uid,
+  className,
+}: {
+  uid: string;
+  className?: string;
+}) {
   const [notes, setNotes] = useState<MemberNote[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -125,7 +132,10 @@ export function MemberNotes({ uid }: { uid: string }) {
   return (
     <section
       aria-label="My notes"
-      className="mx-4 mt-4 rounded-lg border bg-muted/40 p-3.5 sm:mx-6"
+      className={cn(
+        "mx-4 mt-4 rounded-lg border bg-muted/40 p-3.5 sm:mx-6",
+        className
+      )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
