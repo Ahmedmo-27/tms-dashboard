@@ -23,10 +23,11 @@ import {
   HandCoins,
 } from "lucide-react";
 import { useAppSelector } from "@/lib/hooks";
-import { canAssignSalesAttribution } from "@/lib/config/roles";
+import { canAssignSalesAttribution, canKeepMemberNotes } from "@/lib/config/roles";
 import { useSalesAccounts } from "@/lib/hooks/use-sales-accounts";
 import { AssignSellerDialog } from "@/components/ui/sales/assign-seller-dialog";
 import { Member } from "@/components/ui/members/columns";
+import { MemberNotes } from "@/components/ui/members/member-notes";
 import { Package as CatalogPackage } from "@/components/ui/packages/columns";
 import { ScheduledClass } from "@/components/ui/schedule/columns";
 import { groupOwedSessionsByCoach } from "@/lib/utils/owed-pt-sessions";
@@ -350,6 +351,10 @@ export function MemberWorkspace({
       )}
 
       <OpenGymInvitations member={member} />
+
+      {canKeepMemberNotes(user?.role as string | undefined) && (
+        <MemberNotes key={member.id} uid={member.id} />
+      )}
 
       <div className="p-4 sm:p-6">
         <Tabs value={tab} onValueChange={setTab}>

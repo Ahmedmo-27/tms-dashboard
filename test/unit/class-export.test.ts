@@ -106,7 +106,7 @@ describe("class export workbook", () => {
   it("puts each kind of data on its own sheet", () => {
     expect(sheets.map((s) => s.name)).toEqual([
       "Summary", "Coaches", "Coach packages used", "Sessions", "Day by day", "People", "Attendance (who came)",
-      "All bookings", "Drop-ins", "New packages", "Package prices", "Packages bought (all)",
+      "All bookings", "Drop-ins", "Payments (who paid)", "New packages", "Package prices", "Packages bought (all)",
       "Packages bought - linked", "Packages bought - not linked", "Packages bought by coach", "Package mix",
     ]);
   });
