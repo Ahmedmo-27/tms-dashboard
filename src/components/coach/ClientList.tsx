@@ -50,7 +50,7 @@ function Chip({
   );
 }
 
-function expiryLabel(iso: string | null): string | null {
+function shortDateLabel(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
@@ -69,7 +69,10 @@ function rowMeta(client: ClientDto): string {
     parts.push("No active PT");
   }
 
-  const expires = expiryLabel(client.nearestExpiryDate);
+  const starts = shortDateLabel(client.nearestStartDate);
+  if (starts) parts.push(`starts ${starts}`);
+
+  const expires = shortDateLabel(client.nearestExpiryDate);
   if (expires) parts.push(`expires ${expires}`);
 
   parts.push(
