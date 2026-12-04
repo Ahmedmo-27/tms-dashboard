@@ -76,6 +76,7 @@ function PackageCard({
   onDeduct?: () => void;
 }) {
   const label = pkg.name ?? `Package ${pkg.pkgId}`;
+  const startDate = format(new Date(pkg.pkgStartDate), "dd MMM yyyy");
   const endDate = format(new Date(pkg.pkgEndDate), "dd MMM yyyy");
   const progressValue =
     pkg.totalClasses && pkg.totalClasses > 0
@@ -103,9 +104,14 @@ function PackageCard({
           <div className="h-2 rounded-full bg-muted" />
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Expires: <span className="font-medium text-foreground">{endDate}</span>
-      </p>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <p>
+          Starts: <span className="font-medium text-foreground">{startDate}</span>
+        </p>
+        <p>
+          Expires: <span className="font-medium text-foreground">{endDate}</span>
+        </p>
+      </div>
       {pkg.isPtPackage && onDeduct && (
         <Button
           size="sm"
