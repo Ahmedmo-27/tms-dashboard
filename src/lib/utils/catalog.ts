@@ -17,6 +17,41 @@ export const CLASS_CATEGORIES = [
   "WORKSPACE",
 ] as const;
 
+export const SHADOW_COACH_CATEGORIES = [
+  { value: "FUNCTIONAL_TRAINING", label: "Functional Training", shortLabel: "Functional" },
+  { value: "STUDIO", label: "Studio", shortLabel: "Studio" },
+  { value: "PERSONAL_TRAINING", label: "Personal Training (PT)", shortLabel: "PT" },
+  { value: "PRE_POST_NATAL", label: "Pre/Post Natal", shortLabel: "Pre/Post Natal" },
+] as const;
+
+export function normalizeClassCategoryToShadowCategory(
+  rawCategory?: string | null
+): "FUNCTIONAL_TRAINING" | "STUDIO" | "PERSONAL_TRAINING" | "PRE_POST_NATAL" | null {
+  if (!rawCategory || typeof rawCategory !== "string") return null;
+  const cleaned = rawCategory
+    .trim()
+    .toUpperCase()
+    .replace(/[\s/-]+/g, "_");
+
+  if (cleaned === "FUNCTIONAL_TRAINING" || cleaned === "FUNCTIONAL") {
+    return "FUNCTIONAL_TRAINING";
+  }
+  if (cleaned === "STUDIO") {
+    return "STUDIO";
+  }
+  if (
+    cleaned === "PERSONAL_TRAINING" ||
+    cleaned === "PT" ||
+    cleaned === "ONLINE_PERSONAL_TRAINING"
+  ) {
+    return "PERSONAL_TRAINING";
+  }
+  if (cleaned === "PRE_POST_NATAL" || cleaned === "PRENATAL" || cleaned === "POSTNATAL") {
+    return "PRE_POST_NATAL";
+  }
+  return null;
+}
+
 export function deriveUniqueCategories(
   items: { category: string }[],
   fallback: readonly string[] = []

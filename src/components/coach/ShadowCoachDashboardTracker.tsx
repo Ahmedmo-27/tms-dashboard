@@ -86,9 +86,265 @@ export function ShadowCoachDashboardTracker({
   }
 
   const currentPhase = data.currentPhase || 1;
+  const trackingMode = data.trackingMode || "checklist";
+  const categoryLabel = data.shadowCategoryLabel || "Functional Training";
   const isAllComplete = data.isAllComplete;
   const isGraduated = data.status === "graduated";
   const isCompletedPendingReview = data.status === "completed_pending_review";
+
+  if (trackingMode === "pt_hours") {
+    const ptLogs = data.ptLogs || [];
+    return (
+      <div className={cn("space-y-4", className)}>
+        <Card className="border-l-4 border-l-primary overflow-hidden shadow-xs">
+          <CardHeader className="pb-3 bg-muted/20">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="p-1.5 bg-primary/10 rounded-md text-primary">
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <CardTitle className="text-lg md:text-xl font-bold">
+                    PT Shadow Coaching Tracker
+                  </CardTitle>
+                  <Badge variant="outline" className="text-xs font-semibold">
+                    {categoryLabel}
+                  </Badge>
+                  {isGraduated && (
+                    <Badge className="bg-emerald-600 text-white text-xs gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Promoted to Coach
+                    </Badge>
+                  )}
+                </div>
+                <CardDescription className="text-xs">
+                  Hours logged by PT coaches for sessions you shadowed, including which client you shadowed with.
+                </CardDescription>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchChecklist(true)}
+                disabled={refreshing || loading}
+                className="gap-1.5 text-xs h-8 shrink-0 self-start md:self-auto"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
+                Refresh
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-lg border bg-muted/30 p-3.5">
+                <p className="text-xs text-muted-foreground">Total Hours Shadow Coached</p>
+                <p className="text-2xl font-bold text-foreground mt-1">
+                  {data.totalPtHours ?? 0} hrs
+                </p>
+              </div>
+              <div className="rounded-lg border bg-muted/30 p-3.5">
+                <p className="text-xs text-muted-foreground">Total PT Sessions Shadowed</p>
+                <p className="text-2xl font-bold text-foreground mt-1">
+                  {data.totalPtSessions ?? ptLogs.length} sessions
+                </p>
+              </div>
+            </div>
+
+            {ptLogs.length === 0 ? (
+              <div className="border border-dashed rounded-lg p-8 text-center bg-muted/10 text-xs text-muted-foreground space-y-1.5">
+                <Clock className="h-6 w-6 text-muted-foreground/60 mx-auto" />
+                <p className="font-medium text-foreground">No PT shadow hours logged yet</p>
+                <p className="text-[11px] max-w-md mx-auto">
+                  When you shadow a PT coach during a client session, they will log your hours and client details here.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y rounded-lg border">
+                {ptLogs.map((log) => (
+                  <div
+                    key={log._id}
+                    className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-sm text-foreground">
+                          Client: {log.clientName}
+                        </span>
+                        <Badge variant="secondary" className="text-[11px]">
+                          {log.hours} hrs
+                        </Badge>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                        <span>
+                          PT Coach: <strong className="text-foreground">{log.leadCoachName}</strong>
+                        </span>
+                        <span>• {format(new Date(log.sessionDate), "EEE, MMM d, yyyy")}</span>
+                      </div>
+                      {log.notes && (
+                        <p className="text-[11px] text-muted-foreground italic">"{log.notes}"</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (trackingMode === "attendance") {
+    return (
+      <div className={cn("space-y-4", className)}>
+        <Card className="border-l-4 border-l-primary overflow-hidden shadow-xs">
+          <CardHeader className="pb-3 bg-muted/20">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="p-1.5 bg-primary/10 rounded-md text-primary">
+                    <GraduationCap className="h-5 w-5" />
+                  </div>
+                  <CardTitle className="text-lg md:text-xl font-bold">
+                    {categoryLabel} Shadow Tracker
+                  </CardTitle>
+                  <Badge variant="outline" className="text-xs font-semibold">
+                    {categoryLabel}
+                  </Badge>
+                  {isGraduated && (
+                    <Badge className="bg-emerald-600 text-white text-xs gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Promoted to Coach
+                    </Badge>
+                  )}
+                </div>
+                <CardDescription className="text-xs">
+                  Tracks the classes you have shadow coached. Lead coaches confirm your attendance after each session.
+                </CardDescription>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchChecklist(true)}
+                disabled={refreshing || loading}
+                className="gap-1.5 text-xs h-8 shrink-0 self-start md:self-auto"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
+                Refresh
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-4">
+            <div className="rounded-lg border bg-muted/30 p-3.5 max-w-xs">
+              <p className="text-xs text-muted-foreground">Classes Shadow Coached</p>
+              <p className="text-2xl font-bold text-foreground mt-1">
+                {data.attendedClassesCount ?? 0} classes
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xs border overflow-hidden">
+          <CardHeader className="pb-3 bg-muted/20 flex flex-row items-center justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 bg-primary/10 rounded-md text-primary">
+                  <Calendar className="h-4 w-4" />
+                </div>
+                <CardTitle className="text-base font-semibold">
+                  My Assigned Shadow Classes
+                </CardTitle>
+                {data.assignedClasses && data.assignedClasses.length > 0 && (
+                  <Badge variant="secondary" className="text-xs px-2 py-0">
+                    {data.assignedClasses.length} assigned
+                  </Badge>
+                )}
+              </div>
+              <CardDescription className="text-xs">
+                Studio classes where you are assigned to shadow lead coaches.
+              </CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs gap-1.5"
+              onClick={() => router.push("/coach/schedule")}
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              <span>View Full Schedule</span>
+            </Button>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {!data.assignedClasses || data.assignedClasses.length === 0 ? (
+              <div className="border border-dashed rounded-lg p-6 text-center bg-muted/10 text-xs text-muted-foreground space-y-1.5">
+                <Calendar className="h-6 w-6 text-muted-foreground/60 mx-auto" />
+                <p className="font-medium text-foreground">No shadow classes assigned</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {data.assignedClasses.map((cls) => {
+                  const startDate = new Date(cls.startTime);
+                  const endDate = new Date(cls.endTime);
+                  return (
+                    <div
+                      key={cls.scheduledClassId}
+                      className="p-3.5 rounded-lg border bg-card text-xs space-y-2 border-l-4 border-l-primary shadow-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-semibold text-foreground text-sm line-clamp-1">
+                          {cls.classTitle}
+                        </h4>
+                        {cls.shadowAttendanceConfirmed ? (
+                          <Badge className="bg-emerald-600 text-white text-[10px] shrink-0">
+                            Attended
+                          </Badge>
+                        ) : cls.status === "today" ? (
+                          <Badge variant="outline" className="text-[10px] shrink-0 border-amber-500/40 text-amber-500 bg-amber-500/10 font-semibold">
+                            Today
+                          </Badge>
+                        ) : cls.status === "completed" ? (
+                          <Badge variant="outline" className="text-[10px] shrink-0">
+                            Pending Confirmation
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px] shrink-0 border-primary/30 text-primary bg-primary/5">
+                            Upcoming
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="space-y-1 text-muted-foreground text-[11px]">
+                        <div className="flex items-center gap-1.5 text-foreground font-medium">
+                          <Calendar className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <span>{format(startDate, "EEE, MMM d, yyyy")}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                          <span>
+                            {format(startDate, "hh:mm a")} – {format(endDate, "hh:mm a")}
+                          </span>
+                        </div>
+                        {cls.location && (
+                          <div className="flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <span className="truncate">{cls.location}</span>
+                          </div>
+                        )}
+                        {cls.leadCoaches && (
+                          <div className="flex items-center gap-1.5 pt-0.5">
+                            <UserCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            <span>Lead Coach: <strong className="text-foreground">{cls.leadCoaches}</strong></span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("space-y-4", className)}>

@@ -35,6 +35,7 @@ export interface BranchLocation {
 export interface LinkedCoach {
   _id: string;
   coachName: string;
+  shadowCategory?: string;
 }
 
 export interface UserAccount {
@@ -79,6 +80,7 @@ export interface CreateAccountPayload {
   sendAsName?: string;
   coachId?: string;
   canViewPtReports?: boolean;
+  shadowCategory?: string;
 }
 
 export interface UpdateAccountPayload {
@@ -93,5 +95,6 @@ export interface UpdateAccountPayload {
   sendAsName?: string | null;
   coachId?: string;
   canViewPtReports?: boolean;
+  shadowCategory?: string;
 }
 

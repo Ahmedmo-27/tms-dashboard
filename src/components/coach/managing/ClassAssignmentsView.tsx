@@ -27,6 +27,7 @@ import { AssignShadowCoachDialog } from "@/components/coach/AssignShadowCoachDia
 import { ShadowCoachChecklistModal } from "@/components/coach/ShadowCoachChecklistModal";
 import { PaymentDatePicker } from "@/components/ui/payments/date-picker";
 import { cn } from "@/lib/utils";
+import { formatCategory, normalizeClassCategoryToShadowCategory } from "@/lib/utils/catalog";
 
 interface ScheduledClassItem {
   _id: string;
@@ -438,7 +439,10 @@ export function ClassAssignmentsView() {
                           className="h-7 text-xs px-2.5"
                           onClick={() => setChecklistClass(cls)}
                         >
-                          Checklist
+                          {normalizeClassCategoryToShadowCategory(cls.cid?.category) === "STUDIO" ||
+                          normalizeClassCategoryToShadowCategory(cls.cid?.category) === "PRE_POST_NATAL"
+                            ? "Attendance"
+                            : "Checklist"}
                         </Button>
                       )}
                       <Button
@@ -469,6 +473,7 @@ export function ClassAssignmentsView() {
           onClose={() => setAssignClass(null)}
           scheduledClassId={assignClass._id}
           classTitle={assignClass.cid?.name || assignClass.cid?.title || "Class Session"}
+          classCategory={assignClass.cid?.category}
           startTime={formatTime12h(assignClass.startTime)}
           endTime={formatTime12h(assignClass.endTime)}
           location={assignClass.locationId?.name}

@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   GraduationCap,
@@ -29,6 +30,7 @@ import toast from "react-hot-toast";
 import { format } from "date-fns";
 import { PaymentDatePicker } from "@/components/ui/payments/date-picker";
 import type { ShadowCoachSummaryDto } from "@/types/coach.types";
+import { formatCategory, normalizeClassCategoryToShadowCategory } from "@/lib/utils/catalog";
 
 interface AssignCandidateToClassModalProps {
   open: boolean;
@@ -39,7 +41,7 @@ interface AssignCandidateToClassModalProps {
 
 interface ScheduledClassRow {
   _id: string;
-  cid?: { name: string; title?: string };
+  cid?: { name: string; title?: string; category?: string };
   startTime: string;
   endTime: string;
   locationId?: { name: string; address?: string };
@@ -79,6 +81,9 @@ export function AssignCandidateToClassModal({
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => new Date());
   const [assigningId, setAssigningId] = useState<string | null>(null);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+
+  const candidateCategory = candidate?.shadowCategory || "FUNCTIONAL_TRAINING";
 
   const fetchClasses = async (dateParam?: Date | null) => {
     setLoading(true);
@@ -127,6 +132,12 @@ export function AssignCandidateToClassModal({
 
   const filteredClasses = useMemo(() => {
     return classes.filter((c) => {
+      if (!showAllCategories && candidate?.shadowCategory) {
+        const clsCat = normalizeClassCategoryToShadowCategory(c.cid?.category);
+        if (clsCat && clsCat !== candidate.shadowCategory) {
+          return false;
+        }
+      }
       // Date filter: only show classes belonging to the picked date
       if (selectedDate) {
         try {
@@ -161,7 +172,7 @@ export function AssignCandidateToClassModal({
         shadow.includes(q)
       );
     });
-  }, [classes, search, selectedDate]);
+  }, [classes, search, selectedDate, showAllCategories, candidate?.shadowCategory]);
 
   const handleAssign = async (classId: string) => {
     if (!candidate?.coachId) return;
@@ -247,10 +258,20 @@ export function AssignCandidateToClassModal({
                 <span className="font-semibold text-foreground">
                   {candidate.coachName}
                 </span>{" "}
-                (Phase {candidate.currentPhase || 1}/3)
+                ({candidate.shadowCategoryLabel || candidateCategory})
               </DialogDescription>
             </div>
           </div>
+          {candidate.shadowCategory && (
+            <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none pt-1">
+              <Checkbox
+                checked={showAllCategories}
+                onCheckedChange={(v) => setShowAllCategories(Boolean(v))}
+                className="h-3.5 w-3.5"
+              />
+              <span>Show all class categories (non-matching classes are disabled)</span>
+            </label>
+          )}
         </DialogHeader>
 
         {/* Search and Date Filter Bar */}
@@ -343,6 +364,10 @@ export function AssignCandidateToClassModal({
 
                 const isAlreadyThisCandidate = currentScId === candidate.coachId;
                 const isBusy = assigningId === cls._id;
+                const clsCat = normalizeClassCategoryToShadowCategory(cls.cid?.category);
+                const isCategoryMismatch = Boolean(
+                  candidate.shadowCategory && clsCat && clsCat !== candidate.shadowCategory
+                );
 
                 return (
                   <div
@@ -350,10 +375,15 @@ export function AssignCandidateToClassModal({
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border bg-card p-3 transition-colors hover:border-border"
                   >
                     <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-sm text-foreground">
                           {title}
                         </span>
+                        {cls.cid?.category && (
+                          <Badge variant="secondary" className="text-[10px]">
+                            {formatCategory(cls.cid.category)}
+                          </Badge>
+                        )}
                         <Badge variant="outline" className="text-[10px]">
                           {dateStr}
                         </Badge>
@@ -417,12 +447,17 @@ export function AssignCandidateToClassModal({
                           variant={currentScName ? "secondary" : "default"}
                           className="h-8 text-xs"
                           onClick={() => handleAssign(cls._id)}
-                          disabled={isBusy}
+                          disabled={isBusy || isCategoryMismatch}
+                          title={isCategoryMismatch ? "Class category does not match candidate classification" : undefined}
                         >
                           {isBusy ? (
                             <Loader2 className="h-3 w-3 animate-spin mr-1" />
                           ) : null}
-                          {currentScName ? "Replace Shadow" : "Assign to Class"}
+                          {isCategoryMismatch
+                            ? "Category Mismatch"
+                            : currentScName
+                            ? "Replace Shadow"
+                            : "Assign to Class"}
                         </Button>
                       )}
                     </div>

@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { useCoachApi } from "@/hooks/useCoachApi";
+import { markClassShadowAttendance } from "@/lib/data/coach-portal";
 import {
   CheckCircle2,
   Circle,
@@ -48,6 +49,7 @@ export function ShadowCoachChecklistModal({
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<any | null>(null);
   const [updatingKey, setUpdatingKey] = useState<string | null>(null);
+  const [updatingAttendance, setUpdatingAttendance] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("p1");
 
   useEffect(() => {
@@ -110,6 +112,36 @@ export function ShadowCoachChecklistModal({
 
   const progress = data?.progress;
   const shadowCoach = data?.shadowCoach;
+  const trackingMode = progress?.trackingMode || "checklist";
+  const isClassAttended = Boolean(
+    scheduledClassId &&
+      progress?.attendedClasses?.some((c: any) => c.scheduledClassId === scheduledClassId)
+  );
+
+  const handleToggleAttendance = async () => {
+    if (!scheduledClassId) return;
+    setUpdatingAttendance(true);
+    try {
+      const updated = await markClassShadowAttendance(
+        coachApi,
+        scheduledClassId,
+        !isClassAttended
+      );
+      setData((prev: any) => ({
+        ...prev,
+        progress: updated,
+      }));
+      toast.success(
+        !isClassAttended
+          ? "Shadow coach attendance confirmed for this class"
+          : "Shadow coach attendance unmarked"
+      );
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Failed to update attendance");
+    } finally {
+      setUpdatingAttendance(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -119,7 +151,11 @@ export function ShadowCoachChecklistModal({
             <div>
               <DialogTitle className="text-xl flex items-center gap-2">
                 <UserCheck className="h-5 w-5 text-primary" />
-                <span>Shadow Coach Targets</span>
+                <span>
+                  {trackingMode === "attendance"
+                    ? "Shadow Coach Attendance"
+                    : "Shadow Coach Targets"}
+                </span>
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-1">
                 {classTitle ? `${classTitle} • ` : ""}
@@ -129,12 +165,14 @@ export function ShadowCoachChecklistModal({
 
             {shadowCoach && (
               <Badge variant="secondary" className="px-2.5 py-1 text-xs font-semibold bg-primary/10 text-primary">
-                {shadowCoach.phaseLabel || `Phase ${shadowCoach.currentPhase}/3`}
+                {trackingMode === "attendance"
+                  ? `${progress?.shadowCategoryLabel || "Studio"} • ${progress?.attendedClassesCount ?? 0} Classes`
+                  : shadowCoach.phaseLabel || `Phase ${shadowCoach.currentPhase}/3`}
               </Badge>
             )}
           </div>
 
-          {progress && (
+          {progress && trackingMode === "checklist" && (
             <div className="mt-4 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground">3-Month Program Overall Progress</span>
@@ -150,7 +188,38 @@ export function ShadowCoachChecklistModal({
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-muted-foreground">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm">Loading shadow coach targets...</p>
+            <p className="text-sm">Loading shadow coach details...</p>
+          </div>
+        ) : progress && trackingMode === "attendance" ? (
+          <div className="p-6 space-y-4">
+            <div className="rounded-lg border p-4 bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {isClassAttended ? "Attendance Confirmed" : "Confirm Class Attendance"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {progress.shadowCategoryLabel || "Studio"} shadow coaches are evaluated by class attendance without task checklists.
+                </p>
+                <p className="text-xs text-muted-foreground pt-1">
+                  Total classes shadow coached:{" "}
+                  <strong className="text-foreground">{progress.attendedClassesCount ?? 0}</strong>
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant={isClassAttended ? "outline" : "default"}
+                onClick={handleToggleAttendance}
+                disabled={updatingAttendance}
+                className="shrink-0 gap-2"
+              >
+                {updatingAttendance ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
+                {isClassAttended ? "Attended (Undo)" : "Mark as Attended"}
+              </Button>
+            </div>
           </div>
         ) : progress ? (
           <div className="flex-1 flex flex-col min-h-0 p-6 pt-4">

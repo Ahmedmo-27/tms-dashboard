@@ -27,11 +27,49 @@ export interface CalendarClientDto {
   activePackage: ActivePackageDto | null;
 }
 
+export type ShadowCoachCategory =
+  | "FUNCTIONAL_TRAINING"
+  | "STUDIO"
+  | "PERSONAL_TRAINING"
+  | "PRE_POST_NATAL";
+
+export type ShadowTrackingMode = "checklist" | "attendance" | "pt_hours";
+
+export interface PtShadowLogDto {
+  _id: string;
+  shadowCoachId: string;
+  shadowCoachName?: string;
+  leadCoachId: string;
+  leadCoachName: string;
+  clientId: string;
+  clientName: string;
+  sessionDate: string;
+  hours: number;
+  notes?: string;
+  createdAt?: string;
+}
+
+export interface AttendedShadowClassDto {
+  scheduledClassId: string;
+  classTitle: string;
+  category?: string;
+  startTime: string;
+  endTime: string;
+  location?: string;
+  leadCoaches?: string;
+  confirmedAt?: string;
+  confirmedByCoachName?: string;
+  notes?: string;
+}
+
 export interface ShadowCoachRefDto {
   id: string;
   name: string;
   currentPhase: number;
   phaseLabel: string;
+  shadowCategory?: ShadowCoachCategory;
+  shadowCategoryLabel?: string;
+  trackingMode?: ShadowTrackingMode;
 }
 
 export interface ShadowChecklistItemDto {
@@ -59,11 +97,19 @@ export interface ShadowCoachProgressDto {
   coachId: string;
   coachName?: string;
   phoneNumber?: string;
+  shadowCategory?: ShadowCoachCategory;
+  shadowCategoryLabel?: string;
+  trackingMode?: ShadowTrackingMode;
   currentPhase: number;
   phaseLabel: string;
   status: "in_progress" | "completed_pending_review" | "promoted" | "graduated" | "retained";
   startDate: string;
   completedDate?: string;
+  attendedClassesCount?: number;
+  attendedClasses?: AttendedShadowClassDto[];
+  totalPtHours?: number;
+  totalPtSessions?: number;
+  ptLogs?: PtShadowLogDto[];
   phases: any[];
   reviewedBy?: string;
   reviewedAt?: string;
@@ -91,6 +137,9 @@ export interface AssignedShadowClassDto {
   location?: string;
   leadCoaches?: string;
   status?: "today" | "upcoming" | "completed";
+  shadowAttendanceConfirmed?: boolean;
+  shadowAttendanceConfirmedAt?: string;
+  shadowAttendanceConfirmedBy?: string;
 }
 
 export interface MyShadowChecklistDto {
@@ -98,6 +147,9 @@ export interface MyShadowChecklistDto {
   coachName?: string;
   phoneNumber?: string;
   userId?: string | null;
+  shadowCategory?: ShadowCoachCategory;
+  shadowCategoryLabel?: string;
+  trackingMode?: ShadowTrackingMode;
   currentPhase: number;
   phaseLabel: string;
   status: "in_progress" | "completed_pending_review" | "graduated" | "retained";
@@ -108,6 +160,11 @@ export interface MyShadowChecklistDto {
   progressPercent: number;
   isAllComplete: boolean;
   canEvaluate: boolean;
+  attendedClassesCount?: number;
+  attendedClasses?: AttendedShadowClassDto[];
+  totalPtHours?: number;
+  totalPtSessions?: number;
+  ptLogs?: PtShadowLogDto[];
   assignedClasses?: AssignedShadowClassDto[];
   reviewDecision?: "promoted" | "retained";
   reviewedAt?: string;
@@ -166,6 +223,9 @@ export interface ShadowCoachSummaryDto {
   coachName: string;
   phoneNumber?: string;
   userId?: string;
+  shadowCategory?: ShadowCoachCategory;
+  shadowCategoryLabel?: string;
+  trackingMode?: ShadowTrackingMode;
   currentPhase: number;
   phaseLabel: string;
   status: "in_progress" | "completed_pending_review" | "promoted" | "retained";
@@ -176,6 +236,9 @@ export interface ShadowCoachSummaryDto {
   progressPercent: number;
   isCompleted: boolean;
   canEvaluate: boolean;
+  attendedClassesCount?: number;
+  totalPtHours?: number;
+  totalPtSessions?: number;
   reviewedBy?: string;
   reviewedAt?: string;
   reviewDecision?: "promoted" | "retained";

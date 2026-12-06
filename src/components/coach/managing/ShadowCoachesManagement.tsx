@@ -46,6 +46,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { AssignCandidateToClassModal } from "./AssignCandidateToClassModal";
 import { ClassAssignmentsView } from "./ClassAssignmentsView";
+import { SHADOW_COACH_CATEGORIES } from "@/lib/utils/catalog";
 
 export function ShadowCoachesManagement() {
   const coachApi = useCoachApi();
@@ -54,6 +55,7 @@ export function ShadowCoachesManagement() {
   const [candidates, setCandidates] = useState<ShadowCoachSummaryDto[]>([]);
   const [search, setSearch] = useState("");
   const [filterTab, setFilterTab] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [mainView, setMainView] = useState<"candidates" | "classes">("candidates");
 
   // Detail Modal State
@@ -212,6 +214,11 @@ export function ShadowCoachesManagement() {
 
       if (!matchesSearch) return false;
 
+      if (categoryFilter !== "ALL") {
+        const cCat = c.shadowCategory || "FUNCTIONAL_TRAINING";
+        if (cCat !== categoryFilter) return false;
+      }
+
       if (filterTab === "all") return true;
       if (filterTab === "in_training")
         return c.status === "in_progress";
@@ -222,7 +229,7 @@ export function ShadowCoachesManagement() {
 
       return true;
     });
-  }, [candidates, search, filterTab]);
+  }, [candidates, search, filterTab, categoryFilter]);
 
   // Metric counts
   const readyForEvalCount = candidates.filter(
@@ -385,6 +392,36 @@ export function ShadowCoachesManagement() {
             </div>
           </div>
 
+          {/* Category Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1.5 pt-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={categoryFilter === "ALL" ? "default" : "outline"}
+              className="h-7 rounded-full px-3 text-xs"
+              onClick={() => setCategoryFilter("ALL")}
+            >
+              All Categories ({candidates.length})
+            </Button>
+            {SHADOW_COACH_CATEGORIES.map((cat) => {
+              const count = candidates.filter(
+                (c) => (c.shadowCategory || "FUNCTIONAL_TRAINING") === cat.value
+              ).length;
+              return (
+                <Button
+                  key={cat.value}
+                  type="button"
+                  size="sm"
+                  variant={categoryFilter === cat.value ? "default" : "outline"}
+                  className="h-7 rounded-full px-3 text-xs"
+                  onClick={() => setCategoryFilter(cat.value)}
+                >
+                  {cat.shortLabel} ({count})
+                </Button>
+              );
+            })}
+          </div>
+
           {/* Filter Tabs */}
           <div className="pt-2">
             <Tabs value={filterTab} onValueChange={setFilterTab}>
@@ -436,6 +473,8 @@ export function ShadowCoachesManagement() {
                 const isReady = c.isCompleted || c.status === "completed_pending_review";
                 const isPromoted = c.status === "promoted";
                 const isRetained = c.status === "retained";
+                const trackingMode = c.trackingMode || "checklist";
+                const categoryLabel = c.shadowCategoryLabel || "Functional Training";
 
                 return (
                   <div
@@ -453,18 +492,24 @@ export function ShadowCoachesManagement() {
                           <span className="text-xs text-muted-foreground">({c.phoneNumber})</span>
                         )}
 
-                        {/* Phase Badge */}
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "text-xs font-medium",
-                            c.currentPhase === 1 && "border-blue-300 text-blue-700 bg-blue-50 dark:bg-blue-950/40",
-                            c.currentPhase === 2 && "border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-950/40",
-                            c.currentPhase === 3 && "border-purple-300 text-purple-700 bg-purple-50 dark:bg-purple-950/40"
-                          )}
-                        >
-                          Phase {c.currentPhase}/3: {c.phaseLabel}
+                        <Badge variant="secondary" className="text-xs font-medium">
+                          {categoryLabel}
                         </Badge>
+
+                        {/* Phase Badge (only for checklist mode) */}
+                        {trackingMode === "checklist" && (
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "text-xs font-medium",
+                              c.currentPhase === 1 && "border-blue-300 text-blue-700 bg-blue-50 dark:bg-blue-950/40",
+                              c.currentPhase === 2 && "border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-950/40",
+                              c.currentPhase === 3 && "border-purple-300 text-purple-700 bg-purple-50 dark:bg-purple-950/40"
+                            )}
+                          >
+                            Phase {c.currentPhase}/3: {c.phaseLabel}
+                          </Badge>
+                        )}
 
                         {/* Status Badge */}
                         {isReady && (
@@ -487,15 +532,31 @@ export function ShadowCoachesManagement() {
                       </div>
 
                       {/* Progress bar & counts */}
-                      <div className="flex items-center gap-3 pt-1 max-w-md">
-                        <Progress value={c.progressPercent} className="h-2 flex-1" />
-                        <span className="text-xs font-semibold tabular-nums min-w-10">
-                          {c.progressPercent}%
-                        </span>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                          ({c.completedCount}/{c.totalCount} completed)
-                        </span>
-                      </div>
+                      {trackingMode === "checklist" ? (
+                        <div className="flex items-center gap-3 pt-1 max-w-md">
+                          <Progress value={c.progressPercent} className="h-2 flex-1" />
+                          <span className="text-xs font-semibold tabular-nums min-w-10">
+                            {c.progressPercent}%
+                          </span>
+                          <span className="text-xs text-muted-foreground whitespace-nowrap">
+                            ({c.completedCount}/{c.totalCount} completed)
+                          </span>
+                        </div>
+                      ) : trackingMode === "attendance" ? (
+                        <div className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
+                          <span className="font-semibold text-foreground">
+                            {c.attendedClassesCount ?? 0}
+                          </span>
+                          <span>classes shadow coached (attendance tracking)</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
+                          <span className="font-semibold text-foreground">
+                            {c.totalPtHours ?? 0} hrs
+                          </span>
+                          <span>across {c.totalPtSessions ?? 0} PT sessions shadowed</span>
+                        </div>
+                      )}
 
                       {/* Timeline dates */}
                       <div className="flex items-center gap-3 text-xs text-muted-foreground pt-0.5">
@@ -520,8 +581,8 @@ export function ShadowCoachesManagement() {
 
                     {/* Right: Actions */}
                     <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0">
-                      {/* Phase Shift dropdown buttons */}
-                      {!isPromoted && (
+                      {/* Phase Shift dropdown buttons (checklist mode only) */}
+                      {!isPromoted && trackingMode === "checklist" && (
                         <div className="flex items-center border rounded-md p-0.5 bg-muted/30 text-xs">
                           <span className="text-[11px] text-muted-foreground px-1.5 font-medium">Phase:</span>
                           {[1, 2, 3].map((pNum) => (
@@ -544,7 +605,7 @@ export function ShadowCoachesManagement() {
                         </div>
                       )}
 
-                      {/* View Curriculum Action */}
+                      {/* View Detail Action */}
                       <Button
                         variant="outline"
                         size="sm"
@@ -552,11 +613,15 @@ export function ShadowCoachesManagement() {
                         className="gap-1.5 text-xs h-8"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        Checklist
+                        {trackingMode === "pt_hours"
+                          ? "Hours & Clients"
+                          : trackingMode === "attendance"
+                          ? "Classes"
+                          : "Checklist"}
                       </Button>
 
-                      {/* Assign to Class Action */}
-                      {!isPromoted && (
+                      {/* Assign to Class Action (group classes only, not PT) */}
+                      {!isPromoted && trackingMode !== "pt_hours" && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -666,7 +731,83 @@ export function ShadowCoachesManagement() {
                 </div>
               </div>
 
-              {/* Tabs for Month 1, 2, 3 */}
+              {/* Category-specific Detail Content */}
+              {candidateDetail.trackingMode === "pt_hours" ? (
+                <div className="flex-1 overflow-hidden flex flex-col space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-lg border p-3 bg-card">
+                      <p className="text-xs text-muted-foreground">Total Hours Shadowed</p>
+                      <p className="text-xl font-bold mt-0.5">{candidateDetail.totalPtHours ?? 0} hrs</p>
+                    </div>
+                    <div className="rounded-lg border p-3 bg-card">
+                      <p className="text-xs text-muted-foreground">Total PT Sessions</p>
+                      <p className="text-xl font-bold mt-0.5">{candidateDetail.totalPtSessions ?? 0}</p>
+                    </div>
+                  </div>
+                  <ScrollArea className="flex-1 pr-3">
+                    {!candidateDetail.ptLogs || candidateDetail.ptLogs.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-8">
+                        No PT shadow hours logged yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y rounded-lg border">
+                        {candidateDetail.ptLogs.map((log) => (
+                          <div key={log._id} className="p-3 text-xs space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-foreground">
+                                Client: {log.clientName}
+                              </span>
+                              <Badge variant="secondary" className="text-[11px]">
+                                {log.hours} hrs
+                              </Badge>
+                            </div>
+                            <div className="text-muted-foreground">
+                              PT Coach: <strong className="text-foreground">{log.leadCoachName}</strong> •{" "}
+                              {format(new Date(log.sessionDate), "MMM d, yyyy")}
+                            </div>
+                            {log.notes && <p className="italic text-muted-foreground">"{log.notes}"</p>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
+                </div>
+              ) : candidateDetail.trackingMode === "attendance" ? (
+                <div className="flex-1 overflow-hidden flex flex-col space-y-3">
+                  <div className="rounded-lg border p-3 bg-card">
+                    <p className="text-xs text-muted-foreground">Total Classes Shadow Coached</p>
+                    <p className="text-xl font-bold mt-0.5">
+                      {candidateDetail.attendedClassesCount ?? 0} classes
+                    </p>
+                  </div>
+                  <ScrollArea className="flex-1 pr-3">
+                    {!candidateDetail.attendedClasses || candidateDetail.attendedClasses.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-8">
+                        No confirmed attended classes yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y rounded-lg border">
+                        {candidateDetail.attendedClasses.map((cls) => (
+                          <div key={cls.scheduledClassId} className="p-3 text-xs space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-foreground">{cls.classTitle}</span>
+                              <Badge className="bg-emerald-600 text-white text-[10px]">Attended</Badge>
+                            </div>
+                            <div className="text-muted-foreground">
+                              {format(new Date(cls.startTime), "EEE, MMM d, yyyy")} • {cls.location} • Lead: {cls.leadCoaches}
+                            </div>
+                            {cls.confirmedByCoachName && (
+                              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                                Confirmed by {cls.confirmedByCoachName}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
+                </div>
+              ) : (
               <Tabs
                 value={activeCurriculumTab}
                 onValueChange={setActiveCurriculumTab}
@@ -774,6 +915,7 @@ export function ShadowCoachesManagement() {
                   })}
                 </ScrollArea>
               </Tabs>
+              )}
             </div>
           ) : (
             <p className="text-center text-muted-foreground py-10">No details found</p>

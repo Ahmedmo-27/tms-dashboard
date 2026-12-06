@@ -23,6 +23,7 @@ import { setSchedule } from "@/lib/store/features/coachSlice";
 import { SessionClientsModal } from "@/components/coach/SessionClientsModal";
 import { ShadowCoachChecklistModal } from "@/components/coach/ShadowCoachChecklistModal";
 import { ShadowCoachDashboardTracker } from "@/components/coach/ShadowCoachDashboardTracker";
+import { PtShadowLogModal } from "@/components/coach/PtShadowLogModal";
 import { isShadowCoachRole } from "@/lib/config/roles";
 import { CoachTodaySkeleton } from "@/components/ui/loading/coach-skeletons";
 import { startOfWeek, format } from "date-fns";
@@ -57,6 +58,7 @@ export function CoachToday() {
     classTitle?: string;
     shadowCoachName?: string;
   } | null>(null);
+  const [ptShadowModalOpen, setPtShadowModalOpen] = useState(false);
 
   const handleOpenRoster = async (
     scheduledClassId: string,
@@ -160,6 +162,26 @@ export function CoachToday() {
   return (
     <div className="space-y-4">
       {isShadowCoach && <ShadowCoachDashboardTracker />}
+
+      {!isShadowCoach && hasPtSessions && (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 text-xs gap-1.5"
+            onClick={() => setPtShadowModalOpen(true)}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            Log PT Shadow Hours
+          </Button>
+        </div>
+      )}
+
+      <PtShadowLogModal
+        open={ptShadowModalOpen}
+        onClose={() => setPtShadowModalOpen(false)}
+      />
 
       <Card data-walkthrough="coach-today-next">
         <CardHeader className="pb-2">

@@ -18,17 +18,20 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, UserCheck, UserX, Clock, MapPin, GraduationCap } from "lucide-react";
 import { useCoachApi } from "@/hooks/useCoachApi";
 import toast from "react-hot-toast";
 import { ShadowCoachChecklistModal } from "@/components/coach/ShadowCoachChecklistModal";
 import type { ShadowCoachSummaryDto } from "@/types/coach.types";
+import { normalizeClassCategoryToShadowCategory } from "@/lib/utils/catalog";
 
 interface AssignShadowCoachDialogProps {
   open: boolean;
   onClose: () => void;
   scheduledClassId: string;
   classTitle?: string;
+  classCategory?: string;
   startTime?: string;
   endTime?: string;
   location?: string | null;
@@ -54,6 +57,7 @@ export function AssignShadowCoachDialog({
   onClose,
   scheduledClassId,
   classTitle,
+  classCategory,
   startTime,
   endTime,
   location,
@@ -68,6 +72,9 @@ export function AssignShadowCoachDialog({
   const [shadowCoaches, setShadowCoaches] = useState<ShadowCoachSummaryDto[]>([]);
   const [selectedCoachId, setSelectedCoachId] = useState<string>("none");
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+
+  const normalizedClassCategory = normalizeClassCategoryToShadowCategory(classCategory);
 
   // Load active candidates when dialog opens
   useEffect(() => {
@@ -219,18 +226,30 @@ export function AssignShadowCoachDialog({
 
         {/* Selection Area */}
         <div className="space-y-3 py-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <label className="text-xs font-medium text-foreground">
               Assigned Shadow Coach
             </label>
-            {currentShadowCoachName && (
-              <span className="text-[11px] text-muted-foreground">
-                Currently:{" "}
-                <span className="font-medium text-foreground">
-                  {currentShadowCoachName}
+            <div className="flex items-center gap-3">
+              {normalizedClassCategory && (
+                <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
+                  <Checkbox
+                    checked={showAllCategories}
+                    onCheckedChange={(v) => setShowAllCategories(Boolean(v))}
+                    className="h-3.5 w-3.5"
+                  />
+                  <span>Show all categories</span>
+                </label>
+              )}
+              {currentShadowCoachName && (
+                <span className="text-[11px] text-muted-foreground">
+                  Currently:{" "}
+                  <span className="font-medium text-foreground">
+                    {currentShadowCoachName}
+                  </span>
                 </span>
-              </span>
-            )}
+              )}
+            </div>
           </div>
 
           {loading ? (
@@ -254,30 +273,60 @@ export function AssignShadowCoachDialog({
                     None (No shadow coach)
                   </span>
                 </SelectItem>
-                {shadowCoaches.map((coach) => (
-                  <SelectItem key={coach.coachId} value={coach.coachId}>
-                    <div className="flex items-center justify-between gap-3 w-full">
-                      <span className="font-medium">{coach.coachName}</span>
-                      <span className="text-[11px] text-muted-foreground">
-                        Phase {coach.currentPhase || 1}/3 ({coach.progressPercent ?? 0}%)
-                      </span>
-                    </div>
-                  </SelectItem>
-                ))}
+                {shadowCoaches
+                  .filter((coach) => {
+                    if (!normalizedClassCategory || showAllCategories) return true;
+                    const cCat = coach.shadowCategory || "FUNCTIONAL_TRAINING";
+                    return cCat === normalizedClassCategory;
+                  })
+                  .map((coach) => {
+                    const cCat = coach.shadowCategory || "FUNCTIONAL_TRAINING";
+                    const isMismatch = Boolean(normalizedClassCategory && cCat !== normalizedClassCategory);
+                    const metricText =
+                      coach.trackingMode === "attendance"
+                        ? `${coach.attendedClassesCount ?? 0} classes`
+                        : coach.trackingMode === "pt_hours"
+                        ? `${coach.totalPtHours ?? 0} hrs`
+                        : `Phase ${coach.currentPhase || 1}/3 (${coach.progressPercent ?? 0}%)`;
+                    return (
+                      <SelectItem key={coach.coachId} value={coach.coachId} disabled={isMismatch}>
+                        <div className="flex items-center justify-between gap-3 w-full">
+                          <span className="font-medium">
+                            {coach.coachName}
+                            {isMismatch ? ` [${coach.shadowCategoryLabel || cCat}]` : ""}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {metricText}
+                          </span>
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
               </SelectContent>
             </Select>
           )}
 
           {selectedCoachObj && (
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-foreground flex items-center gap-1.5">
                   <UserCheck className="h-3.5 w-3.5 text-primary" />
                   {selectedCoachObj.coachName}
                 </span>
-                <Badge variant="secondary" className="text-[10px]">
-                  Phase {selectedCoachObj.currentPhase || 1}/3
-                </Badge>
+                <div className="flex items-center gap-1.5">
+                  {selectedCoachObj.shadowCategoryLabel && (
+                    <Badge variant="outline" className="text-[10px]">
+                      {selectedCoachObj.shadowCategoryLabel}
+                    </Badge>
+                  )}
+                  <Badge variant="secondary" className="text-[10px]">
+                    {selectedCoachObj.trackingMode === "attendance"
+                      ? `${selectedCoachObj.attendedClassesCount ?? 0} Classes`
+                      : selectedCoachObj.trackingMode === "pt_hours"
+                      ? `${selectedCoachObj.totalPtHours ?? 0} hrs`
+                      : `Phase ${selectedCoachObj.currentPhase || 1}/3`}
+                  </Badge>
+                </div>
               </div>
               <p className="text-[11px] text-muted-foreground">
                 {selectedCoachObj.phaseLabel || "Observe + support"}
@@ -290,7 +339,9 @@ export function AssignShadowCoachDialog({
 
               <div className="pt-2 border-t border-primary/20 flex items-center justify-between">
                 <span className="text-[11px] text-muted-foreground font-medium">
-                  Curriculum & Training Targets
+                  {selectedCoachObj.trackingMode === "attendance"
+                    ? "Class Attendance Tracking"
+                    : "Curriculum & Training Targets"}
                 </span>
                 <Button
                   type="button"
@@ -301,7 +352,9 @@ export function AssignShadowCoachDialog({
                   disabled={saving}
                 >
                   <UserCheck className="h-3.5 w-3.5" />
-                  <span>Coach's Targets</span>
+                  <span>
+                    {selectedCoachObj.trackingMode === "attendance" ? "Attendance" : "Coach's Targets"}
+                  </span>
                 </Button>
               </div>
             </div>
