@@ -22,6 +22,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/core/api-error";
+import { formatCategory, normalizeClassCategoryToShadowCategory } from "@/lib/utils/catalog";
 import { ScheduledClass } from "@/components/ui/schedule/columns";
 import { format } from "date-fns";
 import { DatePicker } from "../../date-picker";
@@ -270,8 +271,14 @@ export function EditClassComponent({
   }, [coaches]);
 
   const shadowCoaches = useMemo(() => {
-    return coaches.filter((c) => c.isShadowCoach);
-  }, [coaches]);
+    const allShadows = coaches.filter((c) => c.isShadowCoach);
+    const clsCat = normalizeClassCategoryToShadowCategory((scheduledClass?.cid as any)?.category);
+    if (!clsCat) return allShadows;
+    return allShadows.filter((sc) => {
+      const scCat = sc.shadowCategory || "FUNCTIONAL_TRAINING";
+      return scCat === clsCat;
+    });
+  }, [coaches, scheduledClass]);
 
   const coachOptions = useMemo(() => {
     return Array.from(new Set(leadCoaches.map((c) => c.coachName?.trim()).filter(Boolean)));
@@ -380,7 +387,7 @@ export function EditClassComponent({
                       <SelectItem value="none">None</SelectItem>
                       {shadowCoaches.map((sc) => (
                         <SelectItem key={sc._id} value={sc._id}>
-                          {sc.coachName} (Phase {sc.currentPhase || 1}/3)
+                          {sc.coachName} ({formatCategory(sc.shadowCategory || "FUNCTIONAL_TRAINING")})
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -12,7 +12,10 @@ import {
   Loader2,
   X,
   Phone,
+  Clock,
 } from "lucide-react";
+import { PtShadowLogModal } from "@/components/coach/PtShadowLogModal";
+import { isShadowCoachRole } from "@/lib/config/roles";
 import type { RootState } from "@/lib/store/store";
 import type { ClientDto } from "@/types/coach.types";
 import { setCoachClients, setClientsLoading } from "@/lib/store/features/coachSlice";
@@ -112,6 +115,9 @@ export function ClientList() {
   const [alert, setAlert] = useState<AlertFilter>(null);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [ptShadowOpen, setPtShadowOpen] = useState(false);
+  const role = useAppSelector((s) => s.coach.role);
+  const isShadowCoach = isShadowCoachRole(role);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -176,12 +182,29 @@ export function ClientList() {
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Your PT clients
           {!isInitialLoad && !loadError ? ` · ${clientsTotal} client${clientsTotal === 1 ? "" : "s"}` : ""}
         </p>
+        {!isShadowCoach && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 text-xs gap-1.5"
+            onClick={() => setPtShadowOpen(true)}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            Log PT Shadow Hours
+          </Button>
+        )}
       </div>
+
+      <PtShadowLogModal
+        open={ptShadowOpen}
+        onClose={() => setPtShadowOpen(false)}
+      />
 
       <div data-walkthrough="coach-clients-search" className="relative">
         <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

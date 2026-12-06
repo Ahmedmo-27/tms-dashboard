@@ -206,6 +206,7 @@ export function SessionClientsModal({
         onClose={() => setAssignDialogOpen(false)}
         scheduledClassId={session.scheduledClassId}
         classTitle={session.classTitle}
+        classCategory={session.category}
         startTime={session.startTime}
         endTime={session.endTime}
         location={session.location}

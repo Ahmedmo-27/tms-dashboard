@@ -44,6 +44,7 @@ import {
 } from "@/lib/utils/class-duration";
 import { ApiError } from "@/core/api-error";
 import type { Location } from "@/lib/data/locations";
+import { formatCategory, normalizeClassCategoryToShadowCategory } from "@/lib/utils/catalog";
 
 interface ActionState {
   success: boolean;
@@ -62,6 +63,7 @@ interface ActionState {
 export function ScheduleClass({
   classIdsMap,
   classDurationMap,
+  classCategoryMap,
   date,
   coaches,
   locations = [],
@@ -69,6 +71,7 @@ export function ScheduleClass({
 }: {
   classIdsMap: Map<string, string>;
   classDurationMap?: Map<string, number>;
+  classCategoryMap?: Map<string, string>;
   date?: Date;
   coaches: any[];
   locations?: Location[];
@@ -191,8 +194,15 @@ export function ScheduleClass({
   }, [coaches]);
 
   const shadowCoaches = useMemo(() => {
-    return coaches.filter((c) => c.isShadowCoach);
-  }, [coaches]);
+    const allShadows = coaches.filter((c) => c.isShadowCoach);
+    const rawCat = selectedClass ? classCategoryMap?.get(selectedClass) : undefined;
+    const clsCat = normalizeClassCategoryToShadowCategory(rawCat);
+    if (!clsCat) return allShadows;
+    return allShadows.filter((sc) => {
+      const scCat = sc.shadowCategory || "FUNCTIONAL_TRAINING";
+      return scCat === clsCat;
+    });
+  }, [coaches, selectedClass, classCategoryMap]);
 
   const coachOptions = useMemo(() => {
     return Array.from(new Set(leadCoaches.map((c) => c.coachName?.trim()).filter(Boolean)));
@@ -447,7 +457,7 @@ export function ScheduleClass({
                       <SelectItem value="none">None</SelectItem>
                       {shadowCoaches.map((sc) => (
                         <SelectItem key={sc._id} value={sc._id}>
-                          {sc.coachName} (Phase {sc.currentPhase || 1}/3)
+                          {sc.coachName} ({formatCategory(sc.shadowCategory || "FUNCTIONAL_TRAINING")})
                         </SelectItem>
                       ))}
                     </SelectContent>

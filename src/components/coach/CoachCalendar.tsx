@@ -551,6 +551,7 @@ export function CoachCalendar() {
           onClose={() => setAssignSession(null)}
           scheduledClassId={assignSession.scheduledClassId}
           classTitle={assignSession.classTitle}
+          classCategory={assignSession.category}
           startTime={assignSession.startTime}
           endTime={assignSession.endTime}
           location={assignSession.location}

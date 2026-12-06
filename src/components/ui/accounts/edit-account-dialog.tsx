@@ -28,6 +28,7 @@ import {
   type UserAccount,
   isEmailEligibleRole,
 } from "@/types/accounts";
+import { SHADOW_COACH_CATEGORIES } from "@/lib/utils/catalog";
 import { toast } from "react-hot-toast";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -81,6 +82,7 @@ export function EditAccountDialog({
   const [tmsEmail, setTmsEmail] = useState("");
   const [sendAsName, setSendAsName] = useState("");
   const [canViewPtReports, setCanViewPtReports] = useState(false);
+  const [shadowCategory, setShadowCategory] = useState<string>("FUNCTIONAL_TRAINING");
   const [copied, setCopied] = useState(false);
 
   const { locations, isLoading: locationsLoading } = useLocations(true);
@@ -102,6 +104,7 @@ export function EditAccountDialog({
       setTmsEmail(account.tmsEmail || "");
       setSendAsName(account.sendAsName || "");
       setCanViewPtReports(Boolean(account.canViewPtReports));
+      setShadowCategory(account.coach?.shadowCategory || "FUNCTIONAL_TRAINING");
     }
   }, [account]);
 
@@ -192,6 +195,7 @@ export function EditAccountDialog({
             : null
           : null,
         canViewPtReports: role === "managing_coach" ? canViewPtReports : false,
+        shadowCategory: role === "shadow_coach" ? shadowCategory : undefined,
       });
 
       toast.success(`Account for ${name} updated successfully!`);
@@ -279,7 +283,7 @@ export function EditAccountDialog({
                 </SelectItem>
                 <SelectItem value="coach">Coach (Trainer / Coach Portal)</SelectItem>
                 <SelectItem value="managing_coach">Managing Coach (Head Trainer)</SelectItem>
-                <SelectItem value="shadow_coach">Shadow Coach (Under Training — 3-Month Program)</SelectItem>
+                <SelectItem value="shadow_coach">Shadow Coach (Under Training)</SelectItem>
                 <SelectItem value="mailer">Mailer (Brevo Marketing & Inbox)</SelectItem>
                 <SelectItem value="accountant">Accountant (Read-only Finance & Inbox)</SelectItem>
                 <SelectItem value="sales">
@@ -293,6 +297,30 @@ export function EditAccountDialog({
               </SelectContent>
             </Select>
           </div>
+
+          {/* Shadow Coach Classification */}
+          {role === "shadow_coach" && (
+            <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/40 p-3.5 dark:border-amber-900/50 dark:bg-amber-950/20">
+              <Label htmlFor="edit-shadow-category" className="text-xs font-semibold">
+                Shadow Coach Category *
+              </Label>
+              <Select value={shadowCategory} onValueChange={setShadowCategory}>
+                <SelectTrigger id="edit-shadow-category">
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SHADOW_COACH_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">
+                Determines class eligibility and tracking criteria (Functional: 3-phase targets, Studio: attended classes, PT: shadowed hours &amp; clients).
+              </p>
+            </div>
+          )}
 
           {/* Managing Coach Privileges */}
           {role === "managing_coach" && (

@@ -721,6 +721,7 @@ export function CoachScansMonitor() {
           onClose={() => setAssignModalSession(null)}
           scheduledClassId={assignModalSession.scheduledClassId}
           classTitle={assignModalSession.classTitle}
+          classCategory={assignModalSession.category}
           startTime={assignModalSession.startTime}
           endTime={assignModalSession.endTime}
           location={assignModalSession.location}
