@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logoutCoach, setCoachCredentials } from "@/lib/store/features/coachSlice";
 import { getCoachSession, logoutCoachAction } from "@/lib/actions/coach-auth-actions";
+import { clearClientToken } from "@/lib/client-token";
 import { Loader2 } from "lucide-react";
 
 const RequireCoachAuth = ({ children }: { children: ReactNode }) => {
@@ -40,6 +41,7 @@ const RequireCoachAuth = ({ children }: { children: ReactNode }) => {
 
         if (res.status === "unauthenticated") {
           await logoutCoachAction();
+          clearClientToken();
           dispatch(logoutCoach());
           router.replace("/login");
           return;
@@ -66,6 +68,7 @@ const RequireCoachAuth = ({ children }: { children: ReactNode }) => {
       } catch {
         if (mounted) {
           await logoutCoachAction();
+          clearClientToken();
           dispatch(logoutCoach());
           router.replace("/login");
         }

@@ -13,7 +13,7 @@ import {
   MailNotificationItem,
 } from "@/lib/store/features/mailSlice";
 import { createTmsSocket } from "@/lib/socket";
-import { getToken } from "@/lib/cookie";
+import { getClientToken } from "@/lib/client-token";
 import { tms } from "@/lib/tms-api";
 import { toast } from "react-hot-toast";
 import { Mail } from "lucide-react";
@@ -80,7 +80,7 @@ export function MailNotificationListener() {
     // Connect to socket and join mail room
     const initSocket = async () => {
       try {
-        const token = coachUser?.token || (await getToken());
+        const token = coachUser?.token || (await getClientToken());
         if (!mounted) return;
 
         const socket = createTmsSocket(token);

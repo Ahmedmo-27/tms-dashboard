@@ -29,6 +29,7 @@ import {
   type FailedScanPayload,
 } from "@/lib/socket";
 import { useBranchContext } from "@/lib/hooks/use-branch-context";
+import { useCoalescedRefresh } from "@/lib/hooks/use-coalesced-refresh";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -136,10 +137,16 @@ export function ScanContainer({
     fetchAll(date);
   };
 
+  // Every scan in any branch emits an event, so at class start they arrive in
+  // bursts; run one reload at a time plus one catch-up instead of one each.
+  const refreshFromSocket = useCoalescedRefresh(
+    useCallback(() => fetchAll(selectedDate, true), [fetchAll, selectedDate])
+  );
+
   useEffect(() => {
     const socket = createTmsSocket();
 
-    const handleRefresh = () => fetchAll(selectedDate, true);
+    const handleRefresh = () => refreshFromSocket();
 
     const handleFailedScan = (payload: FailedScanPayload) => {
       toast.error(formatFailedScanToast(payload), failedScanToastStyle);
@@ -168,7 +175,7 @@ export function ScanContainer({
       socket.disconnect();
       setSocketConnected(false);
     };
-  }, [selectedDate, fetchAll]);
+  }, [selectedDate, fetchAll, refreshFromSocket]);
 
   const viewingToday = isToday(selectedDate);
   const viewingPast = isPast(startOfDay(selectedDate)) && !viewingToday;

@@ -3,6 +3,7 @@
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { LogOut } from "lucide-react";
 import { logoutAction } from "@/lib/actions/auth-actions";
+import { clearClientToken } from "@/lib/client-token";
 import { logout } from "@/lib/store/features/authSlice";
 import { logoutCoach } from "@/lib/store/features/coachSlice";
 import { useActionState, useEffect } from "react";
@@ -16,7 +17,10 @@ export function UserInfo() {
     // router.push('/login')
   }
   const dispatch = useAppDispatch();
-  const [state, formAction, pending] = useActionState(logoutAction, {
+  const [state, formAction, pending] = useActionState(async () => {
+    clearClientToken();
+    return logoutAction();
+  }, {
     success: false,
     errors: null,
     data: null,

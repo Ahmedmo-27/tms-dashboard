@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginAction } from "@/lib/actions/auth-actions";
+import { clearClientToken } from "@/lib/client-token";
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
@@ -71,6 +72,8 @@ export function LoginForm({
       const result = (await loginAction(currentState, formData)) as ActionState;
 
       if (result.success) {
+        // A new session cookie was just set; never reuse a token cached before it.
+        clearClientToken();
         const loginData = result.data;
 
         if (!loginData) {

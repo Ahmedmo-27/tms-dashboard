@@ -57,13 +57,20 @@ export const getMembers = async (
   page: number,
   limit: number,
   uid?: string,
-  pkgId?: string
+  pkgId?: string,
+  /**
+   * "list": only what the Our Members table shows (identity, packages, sales
+   * rep) — no bookings, attendance or deduction history. Leave unset anywhere
+   * that reads those.
+   */
+  view?: "list"
 ) => {
   try {
     const params: Record<string, string | number> = {
       page,
       limit,
     };
+    if (view) params.view = view;
     if (searchString?.trim()) {
       const term = searchString.trim();
       params.search = term;

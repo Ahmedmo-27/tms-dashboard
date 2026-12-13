@@ -29,7 +29,7 @@ import {
   markAllMailNotificationsRead 
 } from "@/lib/store/features/mailSlice";
 import { createTmsSocket } from "@/lib/socket";
-import { getToken } from "@/lib/cookie";
+import { getClientToken } from "@/lib/client-token";
 
 // UI Components
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -187,10 +187,11 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
       fetchUnreadCount();
     }, 15000);
 
-    // Background IMAP sync check every 40 seconds
+    // Background IMAP sync check every 40 seconds. `auto` lets the API skip the
+    // mailbox download when it synced moments ago (every open inbox asks).
     const syncInterval = setInterval(() => {
       if (readOnly) return;
-      tms.post("/admin/mail/sync", { page, limit: pageSize })
+      tms.post("/admin/mail/sync", { page, limit: pageSize, auto: true })
         .then((res) => {
           const data = res.data?.data || res.data;
           if (Array.isArray(data)) {
@@ -207,7 +208,7 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
 
     // Socket live listener to prepend incoming emails immediately
     let socket: any = null;
-    getToken().then((token) => {
+    getClientToken().then((token) => {
       socket = createTmsSocket(token);
       socket.on("connect", () => {
         socket.emit("mail:joinRoom", { token });
