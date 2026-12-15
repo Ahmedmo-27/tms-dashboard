@@ -21,9 +21,14 @@ import {
   History,
   AlertTriangle,
   HandCoins,
+  IdCard,
 } from "lucide-react";
 import { useAppSelector } from "@/lib/hooks";
-import { canAssignSalesAttribution, canKeepMemberNotes } from "@/lib/config/roles";
+import {
+  canAssignSalesAttribution,
+  canKeepMemberNotes,
+  toPermissionRole,
+} from "@/lib/config/roles";
 import { useSalesAccounts } from "@/lib/hooks/use-sales-accounts";
 import { AssignSellerDialog } from "@/components/ui/sales/assign-seller-dialog";
 import { Member } from "@/components/ui/members/columns";
@@ -43,6 +48,7 @@ import { OpenGymDropInDialog } from "@/components/ui/dialogs/open-gym/open-gym-d
 import { PtDropInDialog } from "@/components/ui/dialogs/pt/pt-drop-in-dialog";
 import { PtSettleDialog } from "@/components/ui/dialogs/pt/pt-settle-dialog";
 import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
+import { AccessCardDialog } from "@/components/ui/dialogs/members/access-card-dialog";
 import { OpenGymInvitations } from "@/components/ui/members/open-gym-invitations";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -70,6 +76,10 @@ export function MemberWorkspace({
   const canAssignSalesRep = canAssignSalesAttribution(
     user?.role as string | undefined
   );
+  const permissionRole = toPermissionRole(user?.role as string | undefined);
+  const canManageAccessCards =
+    permissionRole === "management" || permissionRole === "branch_admin";
+  const [accessCardOpen, setAccessCardOpen] = useState(false);
   const [tab, setTab] = useState("packages");
   const [subPackageOpen, setSubPackageOpen] = useState(false);
   const [addClassesOpen, setAddClassesOpen] = useState(false);
@@ -139,6 +149,25 @@ export function MemberWorkspace({
                 <HandCoins className="h-3.5 w-3.5" />
                 <span>{member.salesRep ? "Change Sales Rep" : "Assign Sales Rep"}</span>
               </Button>
+            )}
+            {canManageAccessCards && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-1.5 cursor-pointer"
+                  onClick={() => setAccessCardOpen(true)}
+                >
+                  <IdCard className="h-3.5 w-3.5" />
+                  <span>Access Card</span>
+                </Button>
+                <AccessCardDialog
+                  uid={member.id}
+                  memberName={member.name}
+                  open={accessCardOpen}
+                  onOpenChange={setAccessCardOpen}
+                />
+              </>
             )}
             <EditMemberDialog
               member={member}

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShadowCoaches } from "@/lib/utils/shadow-coaches";
 import { useEffect, useMemo, useState } from "react";
 import { useCoachApi } from "@/hooks/useCoachApi";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
@@ -459,9 +460,9 @@ export function CoachCalendar() {
                           {session.coachName || session.coachNames}
                         </Badge>
                       )}
-                      {session.shadowCoach && (
+                      {Boolean(session.shadowCoaches?.length) && (
                         <Badge variant="outline" className="text-[10px] font-normal border-primary/30 text-primary bg-primary/5">
-                          Shadow: {session.shadowCoach.name} ({session.shadowCoach.currentPhase}/3)
+                          Shadow: {formatShadowCoaches(session.shadowCoaches)}
                         </Badge>
                       )}
                       {isNext && (
@@ -491,7 +492,7 @@ export function CoachCalendar() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {session.shadowCoach && (
+                    {Boolean(session.shadowCoaches?.length) && (
                       <Button
                         size="sm"
                         variant="default"
@@ -506,12 +507,12 @@ export function CoachCalendar() {
                     {isManager && (
                       <Button
                         size="sm"
-                        variant={session.shadowCoach ? "secondary" : "outline"}
+                        variant={session.shadowCoaches?.length ? "secondary" : "outline"}
                         className="text-xs h-8"
                         onClick={() => setAssignSession(session)}
                       >
                         <GraduationCap className="h-3.5 w-3.5 mr-1 text-primary" />
-                        {session.shadowCoach ? "Change Shadow" : "Assign Shadow"}
+                        {session.shadowCoaches?.length ? "Change Shadow" : "Assign Shadow"}
                       </Button>
                     )}
                     <Button
@@ -540,7 +541,7 @@ export function CoachCalendar() {
       <ShadowCoachChecklistModal
         scheduledClassId={shadowChecklistSession?.scheduledClassId ?? null}
         classTitle={shadowChecklistSession?.classTitle}
-        shadowCoachName={shadowChecklistSession?.shadowCoach?.name}
+        shadowCoachName={shadowChecklistSession?.shadowCoaches?.[0]?.name}
         open={Boolean(shadowChecklistSession)}
         onClose={() => setShadowChecklistSession(null)}
       />
@@ -556,8 +557,7 @@ export function CoachCalendar() {
           endTime={assignSession.endTime}
           location={assignSession.location}
           leadCoachName={assignSession.coachName || assignSession.coachNames}
-          currentShadowCoachId={assignSession.shadowCoach?.id}
-          currentShadowCoachName={assignSession.shadowCoach?.name}
+          currentShadowCoaches={assignSession.shadowCoaches}
           onAssigned={() => setReloadKey((k) => k + 1)}
         />
       )}

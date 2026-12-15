@@ -1,3 +1,4 @@
+import { formatShadowCoaches } from "@/lib/utils/shadow-coaches";
 import { useState } from "react";
 import { Card, CardContent } from "../card";
 import { Badge } from "../badge";
@@ -146,14 +147,13 @@ export function MobileScheduledClassCard({
                     {scheduledClass.coachName}
                   </span>
                 </div>
-                {(scheduledClass.shadowCoach?.name || scheduledClass.shadowCoachName) && (
+                {Boolean(scheduledClass.shadowCoaches?.length) && (
                   <div className="flex items-center gap-1.5 pl-6 text-xs text-muted-foreground">
                     <span className="rounded bg-primary/10 px-1 py-0.2 text-[10px] text-primary font-semibold">
                       Shadow
                     </span>
                     <span className="truncate">
-                      {scheduledClass.shadowCoach?.name || scheduledClass.shadowCoachName}
-                      {scheduledClass.shadowCoach?.currentPhase ? ` (${scheduledClass.shadowCoach.currentPhase}/3)` : ""}
+                      {formatShadowCoaches(scheduledClass.shadowCoaches)}
                     </span>
                   </div>
                 )}

@@ -1,3 +1,5 @@
+import { formatShadowCoaches } from "@/lib/utils/shadow-coaches";
+import type { ShadowCoachRefDto } from "@/types/coach.types";
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Button } from "../button";
@@ -52,14 +54,7 @@ export type ScheduledClass = {
   waitlist?: WaitlistMember[];
   coachName: string;
   coachId?: string | string[];
-  shadowCoachId?: string;
-  shadowCoachName?: string;
-  shadowCoach?: {
-    id: string;
-    name: string;
-    currentPhase: number;
-    phaseLabel: string;
-  };
+  shadowCoaches?: ShadowCoachRefDto[];
   category?: string;
   className?: string;
   classPrice?: string;
@@ -237,22 +232,21 @@ export const getColumns = (
     maxSize: 180,
     cell: ({ row }) => {
       const scls = row.original;
-      const shadowName = scls.shadowCoach?.name || scls.shadowCoachName;
-      const shadowPhase = scls.shadowCoach?.currentPhase ? ` (${scls.shadowCoach.currentPhase}/3)` : "";
+      const shadowNames = formatShadowCoaches(scls.shadowCoaches);
       return (
         <div className="flex flex-col text-sm">
           <span className="truncate font-medium" title={scls.coachName}>
             {scls.coachName}
           </span>
-          {shadowName && (
+          {shadowNames && (
             <span
               className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-normal"
-              title={`Shadow Coach: ${shadowName}${shadowPhase}`}
+              title={`Shadow Coach: ${shadowNames}`}
             >
               <span className="rounded bg-primary/10 px-1 py-0.5 text-[10px] text-primary font-semibold">
                 Shadow
               </span>
-              <span className="truncate">{shadowName}{shadowPhase}</span>
+              <span className="truncate">{shadowNames}</span>
             </span>
           )}
         </div>

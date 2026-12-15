@@ -144,6 +144,7 @@ export const parseSchedule = (
       className: cls.cid?.title ?? "Unknown Class",
       coachName: Array.isArray(cls.coachId) ? cls.coachId.map((c: any) => c.coachName).filter(Boolean).join(", ") || "Unknown Coach" : (cls.coachId?.coachName ?? "Unknown Coach"),
       coachId: Array.isArray(cls.coachId) ? cls.coachId.map((c: any) => c._id) : (cls.coachId?._id ?? ""),
+      shadowCoaches: cls.shadowCoaches ?? [],
       locationId:
         sessionLocation?._id?.toString() ??
         (typeof sessionLocation === "string" ? sessionLocation : ""),

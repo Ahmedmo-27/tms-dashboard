@@ -52,7 +52,7 @@ describe("Dashboard Shadow Coach Role & Schedule Integration", () => {
         startTime: tomorrow.toISOString(),
         endTime: tomorrowEnd.toISOString(),
         coachId: ["lead-coach-456"],
-        shadowCoachId: "shadow-coach-789",
+        shadowCoachId: ["shadow-coach-789", "shadow-coach-790"],
         availableSlots: 20,
         locationId: "loc-001",
       };
@@ -60,7 +60,7 @@ describe("Dashboard Shadow Coach Role & Schedule Integration", () => {
       const result = scheduledClassSchema.safeParse(validPayload);
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.data.shadowCoachId).toBe("shadow-coach-789");
+        expect(result.data.shadowCoachId).toEqual(["shadow-coach-789", "shadow-coach-790"]);
       }
     });
 
@@ -85,7 +85,7 @@ describe("Dashboard Shadow Coach Role & Schedule Integration", () => {
         startTime: tomorrowEnd.toISOString(),
         endTime: tomorrow.toISOString(), // Invalid: before start
         coachId: ["lead-coach-456"],
-        shadowCoachId: "shadow-coach-789",
+        shadowCoachId: ["shadow-coach-789", "shadow-coach-790"],
         availableSlots: 20,
         locationId: "loc-001",
       };
@@ -119,7 +119,7 @@ describe("Dashboard Shadow Coach Role & Schedule Integration", () => {
       formData.set("startTime", tomorrow.toISOString());
       formData.set("endTime", tomorrowEnd.toISOString());
       formData.append("coachId", "coach-lead-1");
-      formData.set("shadowCoachId", "shadow-coach-123");
+      formData.set("shadowCoachId", "shadow-coach-123,shadow-coach-124");
       formData.set("availableSlots", "15");
       formData.set("locationId", "loc-1");
 
@@ -128,7 +128,7 @@ describe("Dashboard Shadow Coach Role & Schedule Integration", () => {
       expect(tms.post).toHaveBeenCalledWith(
         "/admin/schedule",
         expect.objectContaining({
-          shadowCoachId: "shadow-coach-123",
+          shadowCoachId: ["shadow-coach-123", "shadow-coach-124"],
           cid: "class-1",
         })
       );
@@ -157,7 +157,7 @@ describe("Dashboard Shadow Coach Role & Schedule Integration", () => {
       formData.set("startTime", tomorrow.toISOString());
       formData.set("endTime", tomorrowEnd.toISOString());
       formData.append("coachId", "coach-lead-1");
-      formData.set("shadowCoachId", "shadow-coach-456");
+      formData.set("shadowCoachId", "shadow-coach-456,shadow-coach-457");
       formData.set("availableSlots", "18");
       formData.set("locationId", "loc-1");
 
@@ -166,7 +166,7 @@ describe("Dashboard Shadow Coach Role & Schedule Integration", () => {
       expect(tms.patch).toHaveBeenCalledWith(
         "/admin/schedule/scheduled-1",
         expect.objectContaining({
-          shadowCoachId: "shadow-coach-456",
+          shadowCoachId: ["shadow-coach-456", "shadow-coach-457"],
         })
       );
     });

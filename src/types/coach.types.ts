@@ -258,7 +258,7 @@ export interface SessionDto {
   coachNames?: string;
   allCoachNames?: string;
   coaches?: { id: string; name: string }[];
-  shadowCoach?: ShadowCoachRefDto | null;
+  shadowCoaches?: ShadowCoachRefDto[];
   clients: CalendarClientDto[];
 }
 
@@ -300,7 +300,7 @@ export interface TodaySessionSummaryDto {
   coachNames?: string;
   allCoachNames?: string;
   coaches?: { id: string; name: string }[];
-  shadowCoach?: ShadowCoachRefDto | null;
+  shadowCoaches?: ShadowCoachRefDto[];
 }
 
 export interface TodayPtAlertDto {

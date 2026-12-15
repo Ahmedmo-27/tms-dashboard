@@ -317,6 +317,7 @@ export const PAGE_ROLES: Record<string, readonly PermissionRole[]> = {
   ],
   "/dashboard/scans-monitor": ["management", "branch_admin", "accountant"],
   "/dashboard/qr-codes": ["management", "branch_admin"],
+  "/dashboard/check-in": ["management", "branch_admin"],
   "/dashboard/sheet": ["management", "accountant"],
   "/dashboard/our-members": ["management", "branch_admin", "accountant"],
   "/dashboard/member-requests": ["management", "branch_admin"],

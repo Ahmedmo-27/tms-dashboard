@@ -71,19 +71,19 @@ export function SessionClientsModal({
             </DialogDescription>
           </DialogHeader>
 
-          {session.shadowCoach ? (
+          {session.shadowCoaches?.length ? (
             <div className="flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <UserCheck className="h-4 w-4" />
                 </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-foreground truncate">
-                    {session.shadowCoach.name}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    {session.shadowCoach.phaseLabel}
-                  </p>
+                <div className="min-w-0 space-y-1">
+                  {session.shadowCoaches.map((c) => (
+                    <div key={c.id}>
+                      <p className="font-semibold text-foreground truncate">{c.name}</p>
+                      <p className="text-[11px] text-muted-foreground truncate">{c.phaseLabel}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -196,7 +196,7 @@ export function SessionClientsModal({
       <ShadowCoachChecklistModal
         scheduledClassId={session.scheduledClassId}
         classTitle={session.classTitle}
-        shadowCoachName={session.shadowCoach?.name}
+        shadowCoachName={session.shadowCoaches?.[0]?.name}
         open={shadowChecklistOpen}
         onClose={() => setShadowChecklistOpen(false)}
       />
@@ -211,8 +211,7 @@ export function SessionClientsModal({
         endTime={session.endTime}
         location={session.location}
         leadCoachName={session.coachName || session.coachNames}
-        currentShadowCoachId={session.shadowCoach?.id}
-        currentShadowCoachName={session.shadowCoach?.name}
+        currentShadowCoaches={session.shadowCoaches}
         onAssigned={() => {
           onUpdated?.();
           onClose();

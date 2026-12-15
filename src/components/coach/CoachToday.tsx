@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShadowCoaches } from "@/lib/utils/shadow-coaches";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCoachApi } from "@/hooks/useCoachApi";
@@ -202,15 +203,15 @@ export function CoachToday() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {next.bookedCount} / {next.capacity} booked
                 </p>
-                {next.shadowCoach && (
+                {Boolean(next.shadowCoaches?.length) && (
                   <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary font-medium">
                     <UserCheck className="h-3 w-3" />
-                    <span>Shadow: {next.shadowCoach.name} ({next.shadowCoach.currentPhase}/3)</span>
+                    <span>Shadow: {formatShadowCoaches(next.shadowCoaches)}</span>
                   </div>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {next.shadowCoach && (
+                {Boolean(next.shadowCoaches?.length) && (
                   <Button
                     size="sm"
                     variant="outline"
@@ -219,7 +220,7 @@ export function CoachToday() {
                       setShadowModalSession({
                         scheduledClassId: next.scheduledClassId,
                         classTitle: next.classTitle,
-                        shadowCoachName: next.shadowCoach?.name,
+                        shadowCoachName: next.shadowCoaches?.[0]?.name,
                       });
                     }}
                   >
@@ -290,14 +291,14 @@ export function CoachToday() {
                         <span> · {s.coachName || s.coachNames}</span>
                       )}
                     </p>
-                    {s.shadowCoach && (
+                    {Boolean(s.shadowCoaches?.length) && (
                       <p className="text-xs text-primary font-medium mt-0.5">
-                        Shadow: {s.shadowCoach.name} ({s.shadowCoach.currentPhase}/3)
+                        Shadow: {formatShadowCoaches(s.shadowCoaches)}
                       </p>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    {s.shadowCoach && (
+                    {Boolean(s.shadowCoaches?.length) && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -307,7 +308,7 @@ export function CoachToday() {
                           setShadowModalSession({
                             scheduledClassId: s.scheduledClassId,
                             classTitle: s.classTitle,
-                            shadowCoachName: s.shadowCoach?.name,
+                            shadowCoachName: s.shadowCoaches?.[0]?.name,
                           });
                         }}
                       >

@@ -100,11 +100,13 @@ export async function markClassShadowAttendance(
   api: AxiosInstance,
   scheduledClassId: string,
   attended: boolean,
-  notes?: string
+  notes?: string,
+  shadowCoachId?: string
 ) {
   const res = await api.patch(`/api/coach/classes/${scheduledClassId}/shadow-attendance`, {
     attended,
     notes,
+    shadowCoachId,
   });
   return res.data.data;
 }
