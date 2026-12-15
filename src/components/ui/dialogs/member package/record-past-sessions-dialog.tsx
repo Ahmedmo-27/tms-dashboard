@@ -29,7 +29,11 @@ import { PopoverDatePicker } from "@/components/ui/popover-date-picker";
 import { getPackages } from "@/lib/data/package";
 import { ClassSearchSelect } from "@/components/ui/class-search-select";
 import type { Package } from "@/components/ui/packages/columns";
-import { isOpenGymPackage } from "@/lib/utils/open-gym";
+import {
+  canRecordPastSessions,
+  includesClassesAndOpenGym,
+  isOpenGymPackage,
+} from "@/lib/utils/open-gym";
 
 function toLocalTodayString(): string {
   const now = new Date();
@@ -80,7 +84,7 @@ export default function RecordPastSessionsDialog({
   };
 
   const eligiblePackages = packages.filter(
-    (p) => p.status?.toUpperCase() !== "DELETED" && p.remainingClasses > 0
+    (p) => p.status?.toUpperCase() !== "DELETED" && canRecordPastSessions(p)
   );
 
   const [selectedPkgKey, setSelectedPkgKey] = useState<string>(() => {
@@ -147,12 +151,21 @@ export default function RecordPastSessionsDialog({
 
   const hasActivityChoice = selectableActivities.length > 0;
 
+  // On packages that bundle classes with open gym, visits use no class credit.
+  const openGymIsFree = Boolean(selectedPkg && includesClassesAndOpenGym(selectedPkg));
+  const classesLeft = selectedPkg?.remainingClasses ?? 0;
+  const classesToDeduct = selectedSessions.filter(
+    (s) => !(openGymIsFree && s.isOpenGym)
+  ).length;
+  const selectionIsFree = openGymIsFree && selectedClassId === "OPEN_GYM";
+  const noClassesLeftToAdd = !selectionIsFree && classesToDeduct >= classesLeft;
+
   useEffect(() => {
     if (selectableActivities.length > 0) {
       if (selectedClassId && selectableActivities.some((a) => a._id === selectedClassId)) {
         return;
       }
-      if (openClasses.length > 0) {
+      if (openClasses.length > 0 && !(openGymIsFree && classesLeft <= 0)) {
         setSelectedClassId(openClasses[0]._id);
       } else {
         setSelectedClassId(selectableActivities[0]._id);
@@ -201,7 +214,7 @@ export default function RecordPastSessionsDialog({
       return;
     }
 
-    if (selectedSessions.length >= selectedPkg.remainingClasses) {
+    if (noClassesLeftToAdd) {
       setErrorMsg(
         `Cannot record more sessions than remaining classes (${selectedPkg.remainingClasses}).`
       );
@@ -253,9 +266,9 @@ export default function RecordPastSessionsDialog({
       return;
     }
 
-    if (selectedSessions.length > selectedPkg.remainingClasses) {
+    if (classesToDeduct > selectedPkg.remainingClasses) {
       setErrorMsg(
-        `Cannot record ${selectedSessions.length} sessions. Only ${selectedPkg.remainingClasses} remaining.`
+        `Cannot record ${classesToDeduct} sessions. Only ${selectedPkg.remainingClasses} remaining.`
       );
       return;
     }
@@ -294,9 +307,7 @@ export default function RecordPastSessionsDialog({
     });
   };
 
-  const remainingAfter = selectedPkg
-    ? selectedPkg.remainingClasses - selectedSessions.length
-    : 0;
+  const remainingAfter = classesLeft - classesToDeduct;
 
   return (
     <>
@@ -441,7 +452,7 @@ export default function RecordPastSessionsDialog({
                     !selectedPkg ||
                     !dateInput ||
                     (hasActivityChoice && !selectedClassId) ||
-                    selectedSessions.length >= (selectedPkg?.remainingClasses ?? 0)
+                    noClassesLeftToAdd
                   }
                   className="gap-1 h-9 px-3"
                 >
@@ -458,6 +469,12 @@ export default function RecordPastSessionsDialog({
                   ? 'Pick a past date and click "Add Session" to record Open Gym attendance.'
                   : 'Pick a past date and click "Add Session". The default scan will be recorded on the scans monitor.'}
               </p>
+              {openGymIsFree && classesLeft <= 0 && (
+                <p className="text-xs text-amber-600 dark:text-amber-400">
+                  No classes left, so only Open Gym visits can be recorded. They
+                  do not use a class.
+                </p>
+              )}
             </div>
 
             {/* List of Added Sessions */}
@@ -519,7 +536,7 @@ export default function RecordPastSessionsDialog({
               <div className="rounded-md bg-primary/5 border border-primary/20 p-2.5 text-xs space-y-1">
                 <div className="flex items-center justify-between font-medium">
                   <span className="text-foreground">Classes to deduct:</span>
-                  <span className="font-semibold">{selectedSessions.length}</span>
+                  <span className="font-semibold">{classesToDeduct}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Classes left after save:</span>
@@ -528,7 +545,8 @@ export default function RecordPastSessionsDialog({
                       remainingAfter === 0 ? "text-amber-600 font-bold" : "text-primary"
                     }`}
                   >
-                    {remainingAfter} {remainingAfter === 0 && "(Package will complete)"}
+                    {remainingAfter}{" "}
+                    {remainingAfter === 0 && !openGymIsFree && "(Package will complete)"}
                   </span>
                 </div>
               </div>
@@ -579,7 +597,7 @@ export default function RecordPastSessionsDialog({
                   isPending ||
                   !selectedPkg ||
                   selectedSessions.length === 0 ||
-                  selectedSessions.length > (selectedPkg?.remainingClasses ?? 0)
+                  classesToDeduct > classesLeft
                 }
               >
                 {isPending

@@ -24,10 +24,15 @@ import {
   IdCard,
 } from "lucide-react";
 import { useAppSelector } from "@/lib/hooks";
-import { canAssignSalesAttribution, toPermissionRole } from "@/lib/config/roles";
+import {
+  canAssignSalesAttribution,
+  canKeepMemberNotes,
+  toPermissionRole,
+} from "@/lib/config/roles";
 import { useSalesAccounts } from "@/lib/hooks/use-sales-accounts";
 import { AssignSellerDialog } from "@/components/ui/sales/assign-seller-dialog";
 import { Member } from "@/components/ui/members/columns";
+import { MemberNotes } from "@/components/ui/members/member-notes";
 import { Package as CatalogPackage } from "@/components/ui/packages/columns";
 import { ScheduledClass } from "@/components/ui/schedule/columns";
 import { groupOwedSessionsByCoach } from "@/lib/utils/owed-pt-sessions";
@@ -44,6 +49,7 @@ import { PtDropInDialog } from "@/components/ui/dialogs/pt/pt-drop-in-dialog";
 import { PtSettleDialog } from "@/components/ui/dialogs/pt/pt-settle-dialog";
 import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
 import { AccessCardDialog } from "@/components/ui/dialogs/members/access-card-dialog";
+import { OpenGymInvitations } from "@/components/ui/members/open-gym-invitations";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -371,6 +377,12 @@ export function MemberWorkspace({
             ))}
           </div>
         </div>
+      )}
+
+      <OpenGymInvitations member={member} />
+
+      {canKeepMemberNotes(user?.role as string | undefined) && (
+        <MemberNotes key={member.id} uid={member.id} />
       )}
 
       <div className="p-4 sm:p-6">

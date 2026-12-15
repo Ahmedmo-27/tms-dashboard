@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/lib/hooks";
 import { RootState } from "@/lib/store/store";
 import { createTmsSocket } from "@/lib/socket";
-import { getToken } from "@/lib/cookie";
+import { getClientToken } from "@/lib/client-token";
 import { toast } from "react-hot-toast";
 import { AlertCircle } from "lucide-react";
 
@@ -31,7 +31,7 @@ export function WaitlistNotificationListener() {
 
     const initSocket = async () => {
       try {
-        const token = await getToken();
+        const token = await getClientToken();
         if (!mounted) return;
 
         const socket = createTmsSocket(token);

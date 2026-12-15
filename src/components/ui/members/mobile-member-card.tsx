@@ -16,6 +16,7 @@ import { Member } from "./columns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
+import { MemberNotesButton } from "@/components/ui/members/member-notes-button";
 
 interface MobileMemberCardProps {
   member: Member;
@@ -106,23 +107,26 @@ export function MobileMemberCard({ member, pkgId }: MobileMemberCardProps) {
           </div>
 
           {/* Contact details */}
-          <div className="grid grid-cols-1 gap-2 text-sm">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Phone className="h-3 w-3 flex-shrink-0" />
-              <span className="truncate">{member.phone}</span>
-            </div>
-            {member.nationalId && (
-              <div className="flex items-center gap-2 text-muted-foreground font-mono text-xs">
-                <CreditCard className="h-3 w-3 flex-shrink-0" />
-                <span className="truncate">ID: {member.nationalId}</span>
-              </div>
-            )}
-            {member.email && (
+          <div className="flex items-end justify-between gap-2">
+            <div className="grid min-w-0 grid-cols-1 gap-2 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Mail className="h-3 w-3 flex-shrink-0" />
-                <span className="truncate">{member.email}</span>
+                <Phone className="h-3 w-3 flex-shrink-0" />
+                <span className="truncate">{member.phone}</span>
               </div>
-            )}
+              {member.nationalId && (
+                <div className="flex items-center gap-2 text-muted-foreground font-mono text-xs">
+                  <CreditCard className="h-3 w-3 flex-shrink-0" />
+                  <span className="truncate">ID: {member.nationalId}</span>
+                </div>
+              )}
+              {member.email && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Mail className="h-3 w-3 flex-shrink-0" />
+                  <span className="truncate">{member.email}</span>
+                </div>
+              )}
+            </div>
+            <MemberNotesButton uid={member.id} memberName={member.name} />
           </div>
 
           {(member.salesRep?.name ?? member.soldBy?.name) ? (

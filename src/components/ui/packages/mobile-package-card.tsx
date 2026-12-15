@@ -91,6 +91,11 @@ export function MobilePackageCard({
                   >
                     {formatCategory(pkg.category)}
                   </Badge>
+                  {Number(pkg.openGymInvitations) > 0 && (
+                    <Badge variant="outline" className="text-[10px] sm:text-xs">
+                      {pkg.openGymInvitations} invitations
+                    </Badge>
+                  )}
                   {(() => {
                     const coachName =
                       typeof pkg.coachId === "object" && pkg.coachId !== null

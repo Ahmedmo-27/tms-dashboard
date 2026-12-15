@@ -538,6 +538,12 @@ export function EditScanRow({
               Current: <span className="font-medium text-foreground">{scan.method}</span> ·{" "}
               {format(new Date(scan.time), "hh:mm a")}
             </p>
+            {scan.invitedBy ? (
+              <p className="text-xs text-muted-foreground">
+                Invited by {scan.invitedBy.name}. To return the invitation, delete
+                this check-in.
+              </p>
+            ) : null}
           </div>
 
           {/* Guest / Walk-in fields */}
@@ -896,6 +902,8 @@ export function EditScanRow({
               <Label>Status</Label>
               <Select
                 value={status}
+                // An invited guest's check-in is either there or deleted.
+                disabled={Boolean(scan.invitedBy)}
                 onValueChange={(v) =>
                   setStatus(v as "SUCCESS" | "FAILED" | "WILL_PAY" | "FOC")
                 }
@@ -941,7 +949,9 @@ export function EditScanRow({
                   onCheckedChange={(v) => setRestoreSession(v === true)}
                 />
                 <Label htmlFor="modal-restore-session" className="text-xs cursor-pointer">
-                  Return the session to the member
+                  {scan.invitedBy
+                    ? `Return the invitation to ${scan.invitedBy.name}`
+                    : "Return the session to the member"}
                 </Label>
               </div>
             ) : null}

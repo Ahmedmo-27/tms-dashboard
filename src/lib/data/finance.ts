@@ -210,6 +210,8 @@ export type ClassDetailTrendPoint = {
 };
 
 export type ClassDayAttendee = {
+  /** Member id; empty for non-members. Missing on older API versions. */
+  uid?: string;
   name: string;
   phone: string;
   kind: "PACKAGE" | "DROP_IN" | "NON_MEMBER";
@@ -230,6 +232,8 @@ export type ClassDayData = {
     branch: string;
     coaches: string[];
     capacity: number;
+    /** A drop-in with no payment recorded is counted at this price in dropInRevenue. */
+    classPrice?: number;
     booked: number;
     attended: number;
     dropInRevenue: number;
@@ -257,6 +261,8 @@ export type ClassDetailSession = {
 
 export type ClassDetailPurchase = {
   id: string;
+  /** Buyer's member id; empty for non-members. Missing on older API versions. */
+  uid?: string;
   date: string;
   memberName: string;
   phone: string;

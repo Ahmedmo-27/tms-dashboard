@@ -14,6 +14,32 @@ export function isOpenGymPackage(category: string): boolean {
   );
 }
 
+/**
+ * Packages that bundle class credits with open gym (e.g. Spacer Mix). Their
+ * credits are for classes only: an open gym visit never uses one, so it can be
+ * recorded after the classes run out. Mirrors the API's isFreeOpenGymVisit.
+ */
+export function includesClassesAndOpenGym(pkg: {
+  category?: string;
+  includesClasses?: boolean;
+}): boolean {
+  if (!pkg.category || !isOpenGymPackage(pkg.category)) return false;
+  return pkg.category === "MIXED" || Boolean(pkg.includesClasses);
+}
+
+/** Whether staff can record any past session (class or open gym) on a package. */
+export function canRecordPastSessions(pkg: {
+  status?: string;
+  remainingClasses: number;
+  category?: string;
+  includesClasses?: boolean;
+}): boolean {
+  if (pkg.remainingClasses > 0) return true;
+  return (
+    pkg.status?.toUpperCase() === "ACTIVE" && includesClassesAndOpenGym(pkg)
+  );
+}
+
 export function isUnlimitedSessions(sessions: string | number): boolean {
   return Number(sessions) >= 1000;
 }

@@ -153,6 +153,12 @@ export function isSalesManagerRole(role: string | null | undefined): boolean {
   return toPermissionRole(role) === "sales_manager";
 }
 
+/** Roles that may keep private notes about a member. */
+export function canKeepMemberNotes(role: string | null | undefined): boolean {
+  const permissionRole = toPermissionRole(role);
+  return permissionRole === "management" || permissionRole === "branch_admin";
+}
+
 /** Roles that may set or clear which sales account sold a package. */
 export function canAssignSalesAttribution(
   role: string | null | undefined

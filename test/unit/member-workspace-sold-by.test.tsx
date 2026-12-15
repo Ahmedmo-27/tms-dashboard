@@ -22,6 +22,9 @@ vi.mock("react-hot-toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+vi.mock("@/components/ui/members/member-notes", () => ({
+  MemberNotes: () => null,
+}));
 vi.mock("@/components/ui/cards/packages", () => ({ default: () => null }));
 vi.mock("@/components/ui/cards/bookings", () => ({ default: () => null }));
 vi.mock("@/components/ui/cards/ptAttendance", () => ({ default: () => null }));

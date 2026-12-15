@@ -38,6 +38,11 @@ export function buildPackagePayloadFromFormData(formData: FormData): Record<stri
     pkg.notes = notesRaw.trim();
   }
 
+  const invitations = formData.get("openGymInvitations");
+  if (typeof invitations === "string") {
+    pkg.openGymInvitations = invitations.trim() || "0";
+  }
+
   pkg.opensClasses = opensClasses;
   if (coachId) {
     pkg.coachId = coachId;

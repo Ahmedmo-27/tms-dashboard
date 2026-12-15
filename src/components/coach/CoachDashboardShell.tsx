@@ -51,6 +51,7 @@ import { cn } from "@/lib/utils";
 import { canAccessPtReport, getCoachExtraScansCategories } from "@/lib/config/roles";
 
 import { logoutCoachAction } from "@/lib/actions/coach-auth-actions";
+import { clearClientToken } from "@/lib/client-token";
 
 interface CoachNewPackagePayload {
   memberId?: string;
@@ -231,6 +232,7 @@ export function CoachDashboardShell({ children }: { children: ReactNode }) {
     try {
       await logoutCoachAction();
     } finally {
+      clearClientToken();
       dispatch(logoutCoach());
       router.replace("/login");
     }

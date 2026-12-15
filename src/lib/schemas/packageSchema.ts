@@ -20,6 +20,12 @@ export const packageSchema = z.object({
     .regex(/^[0-9]+$/, "Expiry Period must be a number"),
   category: z.string().trim().min(1, "Category is required"),
   notes: z.string().trim().optional().default(""),
+  // Only sent for packages that include open gym
+  openGymInvitations: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{1,3}$/, "Invitations must be a number from 0 to 999")
+    .optional(),
   coachId: z.string().trim().optional().nullable(),
   // Default [] so PT packages (often with no opensClasses) still validate on edit
   opensClasses: z.array(z.string()).default([]),

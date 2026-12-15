@@ -97,7 +97,11 @@ export const AttendanceContainer = ({
         phone.toLowerCase().includes(q) ||
         (cleanQ.length > 0 && cleanPhone.includes(cleanQ));
 
-      return matchesName || matchesPhone;
+      const matchesInviter = (scan.invitedBy?.name || "")
+        .toLowerCase()
+        .includes(q);
+
+      return matchesName || matchesPhone || matchesInviter;
     });
   }, [classScans, searchQuery]);
 
@@ -234,12 +238,32 @@ export const AttendanceContainer = ({
                           memberId={scan.memberId}
                           href={memberHrefBuilder && scan.memberId ? memberHrefBuilder(scan.memberId) : undefined}
                         />
+                        {scan.invitedBy ? (
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                            <Badge variant="outline" className="text-[10px] font-medium">
+                              Guest
+                            </Badge>
+                            <span>
+                              Invited by{" "}
+                              <ScanMemberLink
+                                name={scan.invitedBy.name}
+                                memberId={scan.invitedBy.id}
+                                href={
+                                  memberHrefBuilder && scan.invitedBy.id
+                                    ? memberHrefBuilder(scan.invitedBy.id)
+                                    : undefined
+                                }
+                              />
+                            </span>
+                          </div>
+                        ) : null}
                       </TableCell>
                       <TableCell>{scan.phone}</TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-0.5">
                           <span>
-                            {scan.status === "FOC" || scan.method === "Invitation"
+                            {scan.status === "FOC" ||
+                            (scan.method === "Invitation" && !scan.invitedBy)
                               ? "FOC"
                               : scan.method}
                           </span>

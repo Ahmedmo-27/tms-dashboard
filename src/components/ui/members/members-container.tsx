@@ -53,7 +53,8 @@ export default function MembersContainer({ pkgId, packageName }: { pkgId?: strin
         page,
         MEMBERS_PAGE_SIZE,
         undefined,
-        pkgId
+        pkgId,
+        "list"
       );
       if (requestId === activeRequestRef.current) {
         setData(response.data || []);

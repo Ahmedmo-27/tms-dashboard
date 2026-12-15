@@ -22,6 +22,10 @@ import {
 } from "@/lib/data/finance";
 import { ClassHistoryCard } from "./class-history-card";
 import { downloadCsv } from "../csv";
+import { downloadXlsx } from "../xlsx";
+import { classWorkbook, type ClassExportExtra } from "./class-export";
+import { loadEach, loadPackagePrices } from "./export-loaders";
+import toast from "react-hot-toast";
 import { DataTable } from "../data-table";
 import { EmptyState, FinanceError, FinanceLoading, FinancePage } from "../finance-page";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatPercent } from "../format";
@@ -36,7 +40,7 @@ const plural = (n: number, word: string) =>
   `${formatNumber(n)} ${n === 1 ? word : /(ch|sh|s|x)$/.test(word) ? `${word}es` : `${word}s`}`;
 
 export function ClassDetailView() {
-  const { searchParams, setParams } = useFinanceFilters();
+  const { searchParams, setParams, locationId } = useFinanceFilters();
   const href = useFinanceHref();
   const classTitle = (searchParams.get("classTitle") ?? "").trim();
   const allTime = searchParams.get("allTime") === "1";
@@ -46,30 +50,19 @@ export function ClassDetailView() {
     { enabled: Boolean(classTitle) },
   );
 
-  const exportCoaches = (d: ClassDetailData) =>
-    downloadCsv(`class-${slug(d.classTitle)}-coaches-${d.range.startDate}-to-${d.range.endDate}`, d.coaches, [
-      { header: "Coach", value: (r) => r.name },
-      { header: "Sessions", value: (r) => r.sessions },
-      { header: "Co-taught sessions", value: (r) => r.coTaughtSessions },
-      { header: "Hours", value: (r) => r.hours },
-      { header: "Booked", value: (r) => r.booked },
-      { header: "Attended", value: (r) => r.attended },
-      { header: "Show-up %", value: (r) => r.attendanceRate ?? "" },
-      { header: "Fill %", value: (r) => r.fillRate ?? "" },
-      { header: "Paid package bookings", value: (r) => r.packageUses },
-      { header: "Paid package bookings attended", value: (r) => r.attendedPackageUses },
-      { header: "Packages used", value: (r) => r.packages.map((p) => `${p.name} (${p.uses})`).join("; ") },
-      { header: "Package session value (EGP)", value: (r) => r.packageValue },
-      { header: "Drop-ins", value: (r) => r.dropIns },
-      { header: "Drop-ins attended", value: (r) => r.attendedDropIns },
-      { header: "Drop-in revenue (EGP)", value: (r) => r.dropInRevenue },
-      { header: "Packages bought", value: (r) => r.packagesBought },
-      { header: "New packages", value: (r) => r.newPackages },
-      { header: "Renewals", value: (r) => r.renewals },
-      { header: "Package sales (EGP)", value: (r) => r.packageRevenue },
-      { header: "Total brought in (EGP)", value: (r) => r.totalRevenue ?? coachTotal(r) },
-      { header: "Members", value: (r) => r.uniqueMembers },
-    ]);
+  const [exporting, setExporting] = useState<string | null>(null);
+  const exportClass = async (d: ClassDetailData) => {
+    setExporting("…");
+    try {
+      const extra = await loadExportExtra(d, locationId, (done, total) => setExporting(`${done}/${total}`));
+      downloadXlsx(`class-${slug(d.classTitle)}-${d.range.startDate}-to-${d.range.endDate}`, classWorkbook(d, extra));
+      if (extra.missingDays?.length) toast.error(`${extra.missingDays.length} day(s) couldn't be loaded; they're listed on the Summary sheet.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Export failed");
+    } finally {
+      setExporting(null);
+    }
+  };
 
   return (
     <FinancePage
@@ -104,11 +97,12 @@ export function ClassDetailView() {
             variant="outline"
             size="sm"
             className="h-10 gap-1.5"
-            disabled={!data}
-            onClick={() => data && exportCoaches(data)}
+            disabled={!data || exporting !== null}
+            title="Download everything on this page as an Excel file, one sheet per kind of data"
+            onClick={() => data && exportClass(data)}
           >
             <Download className="h-4 w-4" />
-            Export
+            {exporting ? `Exporting ${exporting}` : "Export"}
           </Button>
         </>
       }
@@ -133,7 +127,23 @@ export function ClassDetailView() {
   );
 }
 
-const coachTotal = (r: ClassDetailCoach) => r.dropInRevenue + r.packageValue + r.packageRevenue;
+const coachTotal = (r: ClassDetailCoach): number => r.dropInRevenue + r.packageValue + r.packageRevenue;
+
+/** Loads what the page doesn't hold: every day's bookings (4 at a time) and the package price list. */
+async function loadExportExtra(
+  d: ClassDetailData,
+  locationId: string | undefined,
+  onProgress: (done: number, total: number) => void,
+): Promise<ClassExportExtra> {
+  const packagesP = loadPackagePrices(locationId);
+  if (!d.days) return { packages: await packagesP };
+  const { results, failed } = await loadEach(
+    d.days.map((x) => x.date),
+    (date) => financeApi.classDay({ classTitle: d.classTitle, date, locationId }),
+    onProgress,
+  );
+  return { days: results, missingDays: failed.sort(), packages: await packagesP };
+}
 
 function slug(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "class";

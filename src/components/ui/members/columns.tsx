@@ -13,6 +13,7 @@ import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
+import { MemberNotesButton } from "@/components/ui/members/member-notes-button";
 
 export type AdjustmentRecord = {
   date: string;
@@ -54,6 +55,15 @@ export type FreezeInfo = {
   freezeHistory?: FreezeHistory[];
 };
 
+export type OpenGymInvitation = {
+  guestName: string;
+  guestPhone: string;
+  usedAt: string;
+  /** The guest's check-in row in the open gym list. */
+  dayId: string;
+  rowId: string;
+};
+
 export type MemberPackage = {
   _id: string;
   name: string;
@@ -61,10 +71,20 @@ export type MemberPackage = {
   pkgEndDate: string;
   status: string;
   remainingClasses: number;
+  /** Catalog category, and whether the catalog package also opens classes. */
+  category?: string;
+  includesClasses?: boolean;
   adjustmentHistory: AdjustmentRecord[];
   attendance: { className: string; attendanceDate: string }[];
   freezeInfo?: FreezeInfo;
   price?: number;
+  /** Id of this subscription; `_id` is the catalog package and can repeat. */
+  memberPackageId?: string;
+  invitationsTotal?: number;
+  invitationsLeft?: number;
+  /** Active and comes with invitations (there may be none left). */
+  canInvite?: boolean;
+  openGymInvitations?: OpenGymInvitation[];
 };
 
 export type Booking = {
@@ -128,7 +148,11 @@ function MemberActionCell({ member }: { member: Member }) {
   const [showEditDialog, setShowEditDialog] = useState(false);
 
   return (
-    <div onClick={(event) => event.stopPropagation()}>
+    <div
+      className="flex items-center justify-end gap-1"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <MemberNotesButton uid={member.id} memberName={member.name} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="h-8 w-8 p-0 touch-manipulation">

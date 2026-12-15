@@ -31,6 +31,7 @@ import {
   getEffectivePackageNote,
   PACKAGE_CATEGORIES,
 } from "@/lib/utils/catalog";
+import { isOpenGymPackage } from "@/lib/utils/open-gym";
 import { ClassRestrictionsEditor } from "../../packages/class-restrictions-editor";
 import {
   Tooltip,
@@ -106,6 +107,7 @@ function EditPackageForm({
         expiryPeriod: formData.get("expiryPeriod") as string,
         price: formData.get("price") as string,
         notes: (formData.get("notes") as string) ?? "",
+        openGymInvitations: (formData.get("openGymInvitations") as string) ?? "",
         category: formData.get("category") as string,
         coachId: formData.get("coachId") as string,
       };
@@ -300,6 +302,35 @@ function EditPackageForm({
             </div>
           )}
         </div>
+
+        {isOpenGymPackage(selectedCategory) && (
+          <div className="space-y-2">
+            <Label htmlFor="openGymInvitations" className="text-sm font-medium">
+              Open gym invitations
+            </Label>
+            <Input
+              id="openGymInvitations"
+              name="openGymInvitations"
+              type="number"
+              min={0}
+              max={999}
+              step={1}
+              defaultValue={
+                state?.defaultValues?.openGymInvitations ??
+                String(pkg.openGymInvitations ?? 0)
+              }
+            />
+            <p className="text-xs text-muted-foreground">
+              Guests a member can bring per subscription. A change also
+              applies to members who already have this package.
+            </p>
+            {fieldError("openGymInvitations") && (
+              <div className="text-destructive text-sm">
+                {fieldError("openGymInvitations")}
+              </div>
+            )}
+          </div>
+        )}
 
         {selectedCategory === "PERSONAL_TRAINING" && (
           <div className="space-y-2">
