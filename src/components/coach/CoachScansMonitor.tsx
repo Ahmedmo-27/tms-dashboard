@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShadowCoaches } from "@/lib/utils/shadow-coaches";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useCoachApi } from "@/hooks/useCoachApi";
 import { useAppSelector } from "@/lib/hooks";
@@ -93,7 +94,7 @@ interface CoachClassScanData {
   coachNames?: string;
   allCoachNames?: string;
   coaches?: { id: string; name: string }[];
-  shadowCoach?: ShadowCoachRefDto | null;
+  shadowCoaches?: ShadowCoachRefDto[];
   scans: CoachScan[];
   attendanceConfirmation?: AttendanceConfirmationData | null;
 }
@@ -264,13 +265,13 @@ function ClassScanCard({
                   {displayCoach}
                 </Badge>
               )}
-              {data.shadowCoach && (
+              {Boolean(data.shadowCoaches?.length) && (
                 <Badge
                   variant="outline"
                   className="font-normal text-xs border-primary/30 text-primary bg-primary/5 flex items-center gap-1"
                 >
                   <GraduationCap className="h-3 w-3" />
-                  Shadow: {data.shadowCoach.name} ({data.shadowCoach.currentPhase}/3)
+                  Shadow: {formatShadowCoaches(data.shadowCoaches)}
                 </Badge>
               )}
             </div>
@@ -335,7 +336,7 @@ function ClassScanCard({
             ) : null}
 
             {/* Shadow Coach Targets & Assignment */}
-            {data.shadowCoach && (
+            {Boolean(data.shadowCoaches?.length) && (
               <Button
                 size="sm"
                 variant="outline"
@@ -350,13 +351,13 @@ function ClassScanCard({
             {isManager && (
               <Button
                 size="sm"
-                variant={data.shadowCoach ? "secondary" : "outline"}
+                variant={data.shadowCoaches?.length ? "secondary" : "outline"}
                 className="h-7 text-xs font-medium gap-1 cursor-pointer border-primary/30"
                 onClick={() => onAssignShadow(data)}
-                title={data.shadowCoach ? "Change assigned shadow coach" : "Assign shadow coach to class"}
+                title={data.shadowCoaches?.length ? "Change assigned shadow coach" : "Assign shadow coach to class"}
               >
                 <GraduationCap className="h-3.5 w-3.5 text-primary" />
-                {data.shadowCoach ? "Change Shadow" : "Assign Shadow"}
+                {data.shadowCoaches?.length ? "Change Shadow" : "Assign Shadow"}
               </Button>
             )}
           </div>
@@ -640,7 +641,7 @@ export function CoachScansMonitor() {
                         setShadowModalSession({
                           scheduledClassId: session.scheduledClassId,
                           classTitle: session.classTitle,
-                          shadowCoachName: session.shadowCoach?.name,
+                          shadowCoachName: session.shadowCoaches?.[0]?.name,
                         })
                       }
                     />
@@ -726,8 +727,7 @@ export function CoachScansMonitor() {
           endTime={assignModalSession.endTime}
           location={assignModalSession.location}
           leadCoachName={assignModalSession.coachName || assignModalSession.coachNames}
-          currentShadowCoachId={assignModalSession.shadowCoach?.id}
-          currentShadowCoachName={assignModalSession.shadowCoach?.name}
+          currentShadowCoaches={assignModalSession.shadowCoaches}
           onAssigned={() => fetchAll(selectedDate)}
         />
       )}

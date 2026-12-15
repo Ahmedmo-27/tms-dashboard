@@ -12,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { useCoachApi } from "@/hooks/useCoachApi";
 import { markClassShadowAttendance } from "@/lib/data/coach-portal";
@@ -34,6 +33,8 @@ interface ShadowCoachChecklistModalProps {
   scheduledClassId: string | null;
   classTitle?: string;
   shadowCoachName?: string;
+  /** Coach to open on; defaults to the first one assigned. */
+  shadowCoachId?: string;
   open: boolean;
   onClose: () => void;
 }
@@ -42,6 +43,7 @@ export function ShadowCoachChecklistModal({
   scheduledClassId,
   classTitle,
   shadowCoachName,
+  shadowCoachId,
   open,
   onClose,
 }: ShadowCoachChecklistModalProps) {
@@ -51,6 +53,12 @@ export function ShadowCoachChecklistModal({
   const [updatingKey, setUpdatingKey] = useState<string | null>(null);
   const [updatingAttendance, setUpdatingAttendance] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("p1");
+  const [pickedCoachId, setPickedCoachId] = useState<string | undefined>();
+  const requestedCoachId = pickedCoachId ?? shadowCoachId;
+
+  useEffect(() => {
+    if (!open) setPickedCoachId(undefined);
+  }, [open]);
 
   useEffect(() => {
     if (!open || !scheduledClassId) return;
@@ -60,7 +68,8 @@ export function ShadowCoachChecklistModal({
       setLoading(true);
       try {
         const res = await coachApi.get(
-          `/api/coach/classes/${scheduledClassId}/shadow-checklist`
+          `/api/coach/classes/${scheduledClassId}/shadow-checklist`,
+          { params: { shadowCoachId: requestedCoachId } }
         );
         if (!cancelled && res.data?.data) {
           setData(res.data.data);
@@ -82,7 +91,7 @@ export function ShadowCoachChecklistModal({
     return () => {
       cancelled = true;
     };
-  }, [open, scheduledClassId, coachApi, onClose]);
+  }, [open, scheduledClassId, requestedCoachId, coachApi, onClose]);
 
   const handleToggleItem = async (itemKey: string, currentStatus: boolean) => {
     if (!scheduledClassId) return;
@@ -93,6 +102,7 @@ export function ShadowCoachChecklistModal({
         {
           itemKey,
           isDone: !currentStatus,
+          shadowCoachId: data?.shadowCoach?.id,
         }
       );
       if (res.data?.data) {
@@ -125,7 +135,9 @@ export function ShadowCoachChecklistModal({
       const updated = await markClassShadowAttendance(
         coachApi,
         scheduledClassId,
-        !isClassAttended
+        !isClassAttended,
+        undefined,
+        data?.shadowCoach?.id
       );
       setData((prev: any) => ({
         ...prev,
@@ -145,7 +157,7 @@ export function ShadowCoachChecklistModal({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col p-0 overflow-hidden">
         <DialogHeader className="p-6 pb-4 border-b bg-muted/20">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -171,6 +183,25 @@ export function ShadowCoachChecklistModal({
               </Badge>
             )}
           </div>
+
+          {data?.shadowCoaches?.length > 1 && (
+            <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Shadow coach">
+              {data.shadowCoaches.map((c: { id: string; name: string }) => (
+                <Button
+                  key={c.id}
+                  type="button"
+                  size="sm"
+                  variant={c.id === shadowCoach?.id ? "default" : "outline"}
+                  aria-pressed={c.id === shadowCoach?.id}
+                  className="h-7 text-xs"
+                  onClick={() => setPickedCoachId(c.id)}
+                  disabled={loading || updatingAttendance || Boolean(updatingKey)}
+                >
+                  {c.name}
+                </Button>
+              ))}
+            </div>
+          )}
 
           {progress && trackingMode === "checklist" && (
             <div className="mt-4 space-y-1.5">
@@ -279,7 +310,7 @@ export function ShadowCoachChecklistModal({
                       </div>
                     )}
 
-                    <ScrollArea className="flex-1 pr-3">
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-3">
                       <div className="space-y-2.5">
                         {ph.checklist?.map((item: any) => {
                           const isUpdating = updatingKey === item.key;
@@ -347,7 +378,7 @@ export function ShadowCoachChecklistModal({
                           );
                         })}
                       </div>
-                    </ScrollArea>
+                    </div>
                   </TabsContent>
                 );
               })}

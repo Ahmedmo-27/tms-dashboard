@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
+import { formatShadowCoaches } from "@/lib/utils/shadow-coaches";
 import { AssignShadowCoachDialog } from "@/components/coach/AssignShadowCoachDialog";
 import { ShadowCoachChecklistModal } from "@/components/coach/ShadowCoachChecklistModal";
 import { PaymentDatePicker } from "@/components/ui/payments/date-picker";
@@ -37,7 +38,7 @@ interface ScheduledClassItem {
   locationId?: { name: string; address?: string };
   coachId?: Array<{ coachName: string; _id: string }>;
   coachName?: string;
-  shadowCoachId?: { _id: string; coachName: string; currentPhase?: number } | string | null;
+  shadowCoachId?: Array<{ _id: string; coachName: string; currentPhase?: number }> | null;
   shadowCoachName?: string;
 }
 
@@ -140,11 +141,7 @@ export function ClassAssignmentsView() {
         }
       }
       total++;
-      const hasSc = Boolean(
-        c.shadowCoachName ||
-        (typeof c.shadowCoachId === "object" && c.shadowCoachId?._id) ||
-        (typeof c.shadowCoachId === "string" && c.shadowCoachId)
-      );
+      const hasSc = Boolean(c.shadowCoachName || c.shadowCoachId?.length);
       if (hasSc) assigned++;
       else unassigned++;
     });
@@ -164,11 +161,7 @@ export function ClassAssignmentsView() {
         }
       }
 
-      const hasSc = Boolean(
-        c.shadowCoachName ||
-        (typeof c.shadowCoachId === "object" && c.shadowCoachId?._id) ||
-        (typeof c.shadowCoachId === "string" && c.shadowCoachId)
-      );
+      const hasSc = Boolean(c.shadowCoachName || c.shadowCoachId?.length);
 
       if (filter === "unassigned" && hasSc) return false;
       if (filter === "assigned" && !hasSc) return false;
@@ -183,11 +176,7 @@ export function ClassAssignmentsView() {
         c.coachId?.map((co) => co.coachName).join(", ") ||
         ""
       ).toLowerCase();
-      const scName = (
-        c.shadowCoachName ||
-        (typeof c.shadowCoachId === "object" ? c.shadowCoachId?.coachName : "") ||
-        ""
-      ).toLowerCase();
+      const scName = (c.shadowCoachName || "").toLowerCase();
 
       return (
         title.includes(q) ||
@@ -361,13 +350,14 @@ export function ClassAssignmentsView() {
               cls.coachId?.map((c) => c.coachName).join(", ") ||
               "Lead Coach";
 
-            const scObj =
-              cls.shadowCoachId && typeof cls.shadowCoachId === "object"
-                ? cls.shadowCoachId
-                : null;
-            const scId = scObj ? scObj._id : (cls.shadowCoachId as string | undefined);
-            const scName = cls.shadowCoachName || scObj?.coachName || "";
-            const hasShadow = Boolean(scName || scId);
+            const shadows = cls.shadowCoachId ?? [];
+            const scName =
+              formatShadowCoaches(
+                shadows.map((c) => ({ name: c.coachName, currentPhase: c.currentPhase }))
+              ) ||
+              cls.shadowCoachName ||
+              "";
+            const hasShadow = Boolean(scName);
 
             return (
               <Card
@@ -416,11 +406,11 @@ export function ClassAssignmentsView() {
                           <UserCheck className="h-3.5 w-3.5" />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold text-xs text-foreground truncate">
+                          <p className="font-semibold text-xs text-foreground break-words">
                             {scName}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            Shadow Trainee {scObj?.currentPhase ? `(Phase ${scObj.currentPhase}/3)` : ""}
+                            {shadows.length > 1 ? "Shadow Trainees" : "Shadow Trainee"}
                           </p>
                         </div>
                       </div>
@@ -481,17 +471,10 @@ export function ClassAssignmentsView() {
             assignClass.coachName ||
             assignClass.coachId?.map((c) => c.coachName).join(", ")
           }
-          currentShadowCoachId={
-            typeof assignClass.shadowCoachId === "object"
-              ? assignClass.shadowCoachId?._id
-              : (assignClass.shadowCoachId as string | undefined)
-          }
-          currentShadowCoachName={
-            assignClass.shadowCoachName ||
-            (typeof assignClass.shadowCoachId === "object"
-              ? assignClass.shadowCoachId?.coachName
-              : "")
-          }
+          currentShadowCoaches={assignClass.shadowCoachId?.map((c) => ({
+            id: c._id,
+            name: c.coachName,
+          }))}
           onAssigned={() => fetchUpcoming(true)}
         />
       )}
@@ -503,12 +486,7 @@ export function ClassAssignmentsView() {
           onClose={() => setChecklistClass(null)}
           scheduledClassId={checklistClass._id}
           classTitle={checklistClass.cid?.name || checklistClass.cid?.title}
-          shadowCoachName={
-            checklistClass.shadowCoachName ||
-            (typeof checklistClass.shadowCoachId === "object"
-              ? checklistClass.shadowCoachId?.coachName
-              : "")
-          }
+          shadowCoachName={checklistClass.shadowCoachId?.[0]?.coachName}
         />
       )}
     </div>

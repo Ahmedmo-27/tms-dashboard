@@ -44,7 +44,7 @@ import {
 } from "@/lib/utils/class-duration";
 import { ApiError } from "@/core/api-error";
 import type { Location } from "@/lib/data/locations";
-import { formatCategory, normalizeClassCategoryToShadowCategory } from "@/lib/utils/catalog";
+import { getShadowCoachOptions } from "@/lib/utils/shadow-coaches";
 
 interface ActionState {
   success: boolean;
@@ -121,7 +121,7 @@ export function ScheduleClass({
 
   const [selectedCoachIds, setSelectedCoachIds] = useState<string[]>([]);
   const [selectedCoachNames, setSelectedCoachNames] = useState<string[]>([]);
-  const [selectedShadowCoachId, setSelectedShadowCoachId] = useState("");
+  const [selectedShadowCoachIds, setSelectedShadowCoachIds] = useState<string[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState(
     defaultLocationId
   );
@@ -177,7 +177,7 @@ export function ScheduleClass({
         setClassSearch("");
         setClassPopoverOpen(false);
         setSelectedLocationId(defaultLocationId);
-        setSelectedShadowCoachId("");
+        setSelectedShadowCoachIds([]);
         return initialState;
       }
 
@@ -193,16 +193,21 @@ export function ScheduleClass({
     return coaches.filter((c) => !c.isShadowCoach);
   }, [coaches]);
 
-  const shadowCoaches = useMemo(() => {
-    const allShadows = coaches.filter((c) => c.isShadowCoach);
-    const rawCat = selectedClass ? classCategoryMap?.get(selectedClass) : undefined;
-    const clsCat = normalizeClassCategoryToShadowCategory(rawCat);
-    if (!clsCat) return allShadows;
-    return allShadows.filter((sc) => {
-      const scCat = sc.shadowCategory || "FUNCTIONAL_TRAINING";
-      return scCat === clsCat;
-    });
-  }, [coaches, selectedClass, classCategoryMap]);
+  const shadowCoachOptions = useMemo(
+    () =>
+      getShadowCoachOptions(
+        coaches,
+        selectedClass ? classCategoryMap?.get(selectedClass) : undefined
+      ),
+    [coaches, selectedClass, classCategoryMap]
+  );
+  // Only coaches still offered for this class are shown and submitted.
+  const selectedShadowCoachLabels = [...shadowCoachOptions]
+    .filter(([, id]) => selectedShadowCoachIds.includes(id))
+    .map(([label]) => label);
+  const submittedShadowCoachIds = selectedShadowCoachLabels
+    .map((label) => shadowCoachOptions.get(label))
+    .join(",");
 
   const coachOptions = useMemo(() => {
     return Array.from(new Set(leadCoaches.map((c) => c.coachName?.trim()).filter(Boolean)));
@@ -270,7 +275,7 @@ export function ScheduleClass({
               value={endDateTime.toString()}
             />
             <input type="hidden" name="className" defaultValue={"Test Name"} />
-            <input type="hidden" name="shadowCoachId" value={selectedShadowCoachId} />
+            <input type="hidden" name="shadowCoachId" value={submittedShadowCoachIds} />
             {selectedCoachIds.map((id) => (
               <input key={id} type="hidden" name="coachId" value={id} />
             ))}
@@ -442,26 +447,19 @@ export function ScheduleClass({
               {isManagingCoach && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-medium">Shadow Coach (Optional)</Label>
+                    <Label className="text-sm font-medium">Shadow Coaches (Optional)</Label>
                     <span className="text-[11px] text-muted-foreground font-normal">Managing Coach only</span>
                   </div>
-                  <Select
-                    value={selectedShadowCoachId || "none"}
-                    disabled={pending}
-                    onValueChange={(val) => setSelectedShadowCoachId(val === "none" ? "" : val)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a shadow coach" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">None</SelectItem>
-                      {shadowCoaches.map((sc) => (
-                        <SelectItem key={sc._id} value={sc._id}>
-                          {sc.coachName} ({formatCategory(sc.shadowCategory || "FUNCTIONAL_TRAINING")})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelect
+                    placeholder="Select shadow coaches"
+                    selected={selectedShadowCoachLabels}
+                    options={[...shadowCoachOptions.keys()]}
+                    onChange={(labels) =>
+                      setSelectedShadowCoachIds(
+                        labels.map((label) => shadowCoachOptions.get(label) || "").filter(Boolean)
+                      )
+                    }
+                  />
                 </div>
               )}
 

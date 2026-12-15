@@ -47,7 +47,7 @@ interface ScheduledClassRow {
   locationId?: { name: string; address?: string };
   coachId?: Array<{ coachName: string; _id: string }>;
   coachName?: string;
-  shadowCoachId?: { _id: string; coachName: string } | string | null;
+  shadowCoachId?: Array<{ _id: string; coachName: string }> | null;
   shadowCoachName?: string;
 }
 
@@ -159,12 +159,7 @@ export function AssignCandidateToClassModal({
         c.coachId?.map((co) => co.coachName).join(", ") ||
         ""
       ).toLowerCase();
-      const scObj = c.shadowCoachId && typeof c.shadowCoachId === "object" ? c.shadowCoachId : null;
-      const shadow = (
-        c.shadowCoachName ||
-        scObj?.coachName ||
-        ""
-      ).toLowerCase();
+      const shadow = (c.shadowCoachName || "").toLowerCase();
       return (
         title.includes(q) ||
         loc.includes(q) ||
@@ -174,29 +169,38 @@ export function AssignCandidateToClassModal({
     });
   }, [classes, search, selectedDate, showAllCategories, candidate?.shadowCategory]);
 
-  const handleAssign = async (classId: string) => {
+  // The API replaces the whole list, so send the other coaches along.
+  const saveShadowCoaches = async (
+    classId: string,
+    shadows: Array<{ _id: string; coachName: string }>
+  ) => {
+    await coachApi.patch(`/api/coach/managing/classes/${classId}/shadow-coach`, {
+      shadowCoachId: shadows.map((s) => s._id),
+    });
+    setClasses((prev) =>
+      prev.map((c) =>
+        c._id === classId
+          ? {
+              ...c,
+              shadowCoachId: shadows,
+              shadowCoachName: shadows.map((s) => s.coachName).join(", "),
+            }
+          : c
+      )
+    );
+  };
+
+  const handleAssign = async (cls: ScheduledClassRow) => {
     if (!candidate?.coachId) return;
-    setAssigningId(classId);
+    setAssigningId(cls._id);
 
     try {
-      await coachApi.patch(`/api/coach/managing/classes/${classId}/shadow-coach`, {
-        shadowCoachId: candidate.coachId,
-      });
+      await saveShadowCoaches(cls._id, [
+        ...(cls.shadowCoachId ?? []),
+        { _id: candidate.coachId, coachName: candidate.coachName },
+      ]);
 
       toast.success(`Assigned ${candidate.coachName} to class`);
-
-      // Update local state to reflect assignment
-      setClasses((prev) =>
-        prev.map((c) =>
-          c._id === classId
-            ? {
-                ...c,
-                shadowCoachId: { _id: candidate.coachId, coachName: candidate.coachName },
-                shadowCoachName: candidate.coachName,
-              }
-            : c
-        )
-      );
 
       onSuccess?.();
     } catch (err: any) {
@@ -209,26 +213,15 @@ export function AssignCandidateToClassModal({
     }
   };
 
-  const handleUnassign = async (classId: string) => {
-    setAssigningId(classId);
+  const handleUnassign = async (cls: ScheduledClassRow) => {
+    setAssigningId(cls._id);
     try {
-      await coachApi.patch(`/api/coach/managing/classes/${classId}/shadow-coach`, {
-        shadowCoachId: null,
-      });
+      await saveShadowCoaches(
+        cls._id,
+        (cls.shadowCoachId ?? []).filter((s) => s._id !== candidate?.coachId)
+      );
 
       toast.success("Shadow coach removed from class");
-
-      setClasses((prev) =>
-        prev.map((c) =>
-          c._id === classId
-            ? {
-                ...c,
-                shadowCoachId: null,
-                shadowCoachName: "",
-              }
-            : c
-        )
-      );
 
       onSuccess?.();
     } catch (err: any) {
@@ -352,17 +345,13 @@ export function AssignCandidateToClassModal({
                   cls.coachId?.map((c) => c.coachName).join(", ") ||
                   "Lead Coach";
 
-                const currentScObj =
-                  cls.shadowCoachId && typeof cls.shadowCoachId === "object"
-                    ? cls.shadowCoachId
-                    : null;
-                const currentScId = currentScObj
-                  ? currentScObj._id
-                  : (cls.shadowCoachId as string | undefined);
-                const currentScName =
-                  cls.shadowCoachName || currentScObj?.coachName || "";
-
-                const isAlreadyThisCandidate = currentScId === candidate.coachId;
+                const isAlreadyThisCandidate = Boolean(
+                  cls.shadowCoachId?.some((s) => s._id === candidate.coachId)
+                );
+                const otherScNames = (cls.shadowCoachId ?? [])
+                  .filter((s) => s._id !== candidate.coachId)
+                  .map((s) => s.coachName)
+                  .join(", ");
                 const isBusy = assigningId === cls._id;
                 const clsCat = normalizeClassCategoryToShadowCategory(cls.cid?.category);
                 const isCategoryMismatch = Boolean(
@@ -407,15 +396,16 @@ export function AssignCandidateToClassModal({
                       </div>
 
                       {/* Current Shadow Status */}
-                      {currentScName ? (
-                        <div className="flex items-center gap-1 text-[11px] pt-0.5">
-                          {isAlreadyThisCandidate ? (
+                      {isAlreadyThisCandidate || otherScNames ? (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] pt-0.5">
+                          {isAlreadyThisCandidate && (
                             <span className="text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1">
                               <CheckCircle2 className="h-3 w-3" /> Assigned to this candidate
                             </span>
-                          ) : (
+                          )}
+                          {otherScNames && (
                             <span className="text-amber-600 dark:text-amber-500 inline-flex items-center gap-1">
-                              <UserCheck className="h-3 w-3" /> Shadow: {currentScName}
+                              <UserCheck className="h-3 w-3" /> Shadow: {otherScNames}
                             </span>
                           )}
                         </div>
@@ -433,7 +423,7 @@ export function AssignCandidateToClassModal({
                           size="sm"
                           variant="outline"
                           className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                          onClick={() => handleUnassign(cls._id)}
+                          onClick={() => handleUnassign(cls)}
                           disabled={isBusy}
                         >
                           {isBusy ? (
@@ -444,9 +434,9 @@ export function AssignCandidateToClassModal({
                       ) : (
                         <Button
                           size="sm"
-                          variant={currentScName ? "secondary" : "default"}
+                          variant={otherScNames ? "secondary" : "default"}
                           className="h-8 text-xs"
-                          onClick={() => handleAssign(cls._id)}
+                          onClick={() => handleAssign(cls)}
                           disabled={isBusy || isCategoryMismatch}
                           title={isCategoryMismatch ? "Class category does not match candidate classification" : undefined}
                         >
@@ -455,8 +445,8 @@ export function AssignCandidateToClassModal({
                           ) : null}
                           {isCategoryMismatch
                             ? "Category Mismatch"
-                            : currentScName
-                            ? "Replace Shadow"
+                            : otherScNames
+                            ? "Add to Class"
                             : "Assign to Class"}
                         </Button>
                       )}

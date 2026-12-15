@@ -9,17 +9,10 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, UserCheck, UserX, Clock, MapPin, GraduationCap } from "lucide-react";
+import { Loader2, UserCheck, Clock, MapPin, GraduationCap } from "lucide-react";
 import { useCoachApi } from "@/hooks/useCoachApi";
 import toast from "react-hot-toast";
 import { ShadowCoachChecklistModal } from "@/components/coach/ShadowCoachChecklistModal";
@@ -36,8 +29,7 @@ interface AssignShadowCoachDialogProps {
   endTime?: string;
   location?: string | null;
   leadCoachName?: string;
-  currentShadowCoachId?: string | null;
-  currentShadowCoachName?: string | null;
+  currentShadowCoaches?: { id: string; name: string }[];
   onAssigned?: () => void;
 }
 
@@ -62,25 +54,27 @@ export function AssignShadowCoachDialog({
   endTime,
   location,
   leadCoachName,
-  currentShadowCoachId,
-  currentShadowCoachName,
+  currentShadowCoaches = [],
   onAssigned,
 }: AssignShadowCoachDialogProps) {
   const coachApi = useCoachApi();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [shadowCoaches, setShadowCoaches] = useState<ShadowCoachSummaryDto[]>([]);
-  const [selectedCoachId, setSelectedCoachId] = useState<string>("none");
-  const [checklistOpen, setChecklistOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [checklistCoachId, setChecklistCoachId] = useState<string | null>(null);
   const [showAllCategories, setShowAllCategories] = useState(false);
 
   const normalizedClassCategory = normalizeClassCategoryToShadowCategory(classCategory);
+
+  const currentIds = currentShadowCoaches.map((c) => c.id).filter(Boolean);
+  const currentKey = currentIds.join(",");
 
   // Load active candidates when dialog opens
   useEffect(() => {
     if (!open) return;
 
-    setSelectedCoachId(currentShadowCoachId || "none");
+    setSelectedIds(currentKey ? currentKey.split(",") : []);
     setLoading(true);
 
     const loadCoaches = async () => {
@@ -109,73 +103,91 @@ export function AssignShadowCoachDialog({
     };
 
     loadCoaches();
-  }, [open, currentShadowCoachId, coachApi]);
+  }, [open, currentKey, coachApi]);
+
+  const saveSelection = () =>
+    coachApi.patch(`/api/coach/managing/classes/${scheduledClassId}/shadow-coach`, {
+      shadowCoachId: selectedIds,
+    });
 
   const handleSave = async () => {
     if (!scheduledClassId) return;
 
     setSaving(true);
     try {
-      const payload = {
-        shadowCoachId: selectedCoachId === "none" ? null : selectedCoachId,
-      };
-
-      await coachApi.patch(
-        `/api/coach/managing/classes/${scheduledClassId}/shadow-coach`,
-        payload
+      await saveSelection();
+      toast.success(
+        selectedIds.length === 0
+          ? "No shadow coaches on this class"
+          : `${selectedIds.length} shadow coach${selectedIds.length > 1 ? "es" : ""} assigned to this class`
       );
-
-      if (selectedCoachId === "none") {
-        toast.success("Shadow coach removed from class");
-      } else {
-        const assigned = shadowCoaches.find((c) => c.coachId === selectedCoachId);
-        toast.success(
-          assigned
-            ? `Assigned ${assigned.coachName} to this class`
-            : "Shadow coach assigned successfully"
-        );
-      }
-
       onAssigned?.();
       onClose();
     } catch (err: any) {
-      console.error("Failed to assign shadow coach", err);
+      console.error("Failed to assign shadow coaches", err);
       const msg =
         err.response?.data?.message ||
-        "Failed to assign shadow coach. Only managing coaches can modify assignments.";
+        "Failed to assign shadow coaches. Only managing coaches can modify assignments.";
       toast.error(msg);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleOpenTargets = async () => {
-    if (selectedCoachId === "none" && !currentShadowCoachId) return;
-
-    // If a different coach was selected in the dropdown, persist it first so the backend associates this class with the coach
-    if (selectedCoachId !== "none" && selectedCoachId !== currentShadowCoachId) {
+  const handleOpenTargets = async (coachId: string) => {
+    // A coach ticked but not saved yet has no targets on this class, so save first.
+    if (!currentIds.includes(coachId)) {
       setSaving(true);
       try {
-        await coachApi.patch(
-          `/api/coach/managing/classes/${scheduledClassId}/shadow-coach`,
-          { shadowCoachId: selectedCoachId }
-        );
+        await saveSelection();
         toast.success("Assignment saved");
         onAssigned?.();
       } catch (err: any) {
         toast.error(err.response?.data?.message || "Failed to update shadow coach assignment");
-        setSaving(false);
         return;
       } finally {
         setSaving(false);
       }
     }
 
-    setChecklistOpen(true);
+    setChecklistCoachId(coachId);
   };
 
-  const selectedCoachObj = shadowCoaches.find((c) => c.coachId === selectedCoachId);
-  const canViewTargets = selectedCoachId !== "none" || Boolean(currentShadowCoachId);
+  const toggleCoach = (coachId: string) =>
+    setSelectedIds((prev) =>
+      prev.includes(coachId) ? prev.filter((id) => id !== coachId) : [...prev, coachId]
+    );
+
+  const rows = [
+    ...shadowCoaches
+      .map((coach) => {
+        const category = coach.shadowCategory || "FUNCTIONAL_TRAINING";
+        const metric =
+          coach.trackingMode === "attendance"
+            ? `${coach.attendedClassesCount ?? 0} classes`
+            : coach.trackingMode === "pt_hours"
+            ? `${coach.totalPtHours ?? 0} hrs`
+            : `Phase ${coach.currentPhase || 1}/3 (${coach.progressPercent ?? 0}%)`;
+        return {
+          id: coach.coachId,
+          name: coach.coachName,
+          detail: `${coach.shadowCategoryLabel || category} · ${metric}`,
+          targetsLabel: coach.trackingMode === "attendance" ? "Attendance" : "Targets",
+          isMismatch: Boolean(normalizedClassCategory && category !== normalizedClassCategory),
+        };
+      })
+      .filter((row) => !row.isMismatch || showAllCategories || selectedIds.includes(row.id)),
+    // Assigned coaches who left the shadow programme must stay visible to be removable.
+    ...currentShadowCoaches
+      .filter((c) => c.id && !shadowCoaches.some((s) => s.coachId === c.id))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        detail: "No longer a shadow coach",
+        targetsLabel: "Targets",
+        isMismatch: false,
+      })),
+  ];
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -187,10 +199,10 @@ export function AssignShadowCoachDialog({
             </div>
             <div>
               <DialogTitle className="text-base font-semibold">
-                Assign Shadow Coach
+                Assign Shadow Coaches
               </DialogTitle>
               <DialogDescription className="text-xs">
-                Select a shadow coach in training to accompany the lead coach
+                Select one or more shadow coaches in training to accompany the lead coach
               </DialogDescription>
             </div>
           </div>
@@ -227,9 +239,9 @@ export function AssignShadowCoachDialog({
         {/* Selection Area */}
         <div className="space-y-3 py-2">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-medium text-foreground">
-              Assigned Shadow Coach
-            </label>
+            <span className="text-xs font-medium text-foreground">
+              Shadow Coaches ({selectedIds.length} selected)
+            </span>
             <div className="flex items-center gap-3">
               {normalizedClassCategory && (
                 <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
@@ -241,14 +253,6 @@ export function AssignShadowCoachDialog({
                   <span>Show all categories</span>
                 </label>
               )}
-              {currentShadowCoachName && (
-                <span className="text-[11px] text-muted-foreground">
-                  Currently:{" "}
-                  <span className="font-medium text-foreground">
-                    {currentShadowCoachName}
-                  </span>
-                </span>
-              )}
             </div>
           </div>
 
@@ -258,126 +262,54 @@ export function AssignShadowCoachDialog({
               Loading shadow coaches...
             </div>
           ) : (
-            <Select
-              value={selectedCoachId}
-              onValueChange={setSelectedCoachId}
-              disabled={saving}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Choose a shadow coach" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <UserX className="h-3.5 w-3.5" />
-                    None (No shadow coach)
-                  </span>
-                </SelectItem>
-                {shadowCoaches
-                  .filter((coach) => {
-                    if (!normalizedClassCategory || showAllCategories) return true;
-                    const cCat = coach.shadowCategory || "FUNCTIONAL_TRAINING";
-                    return cCat === normalizedClassCategory;
-                  })
-                  .map((coach) => {
-                    const cCat = coach.shadowCategory || "FUNCTIONAL_TRAINING";
-                    const isMismatch = Boolean(normalizedClassCategory && cCat !== normalizedClassCategory);
-                    const metricText =
-                      coach.trackingMode === "attendance"
-                        ? `${coach.attendedClassesCount ?? 0} classes`
-                        : coach.trackingMode === "pt_hours"
-                        ? `${coach.totalPtHours ?? 0} hrs`
-                        : `Phase ${coach.currentPhase || 1}/3 (${coach.progressPercent ?? 0}%)`;
-                    return (
-                      <SelectItem key={coach.coachId} value={coach.coachId} disabled={isMismatch}>
-                        <div className="flex items-center justify-between gap-3 w-full">
-                          <span className="font-medium">
-                            {coach.coachName}
-                            {isMismatch ? ` [${coach.shadowCategoryLabel || cCat}]` : ""}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">
-                            {metricText}
-                          </span>
-                        </div>
-                      </SelectItem>
-                    );
-                  })}
-              </SelectContent>
-            </Select>
-          )}
-
-          {selectedCoachObj && (
-            <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-foreground flex items-center gap-1.5">
-                  <UserCheck className="h-3.5 w-3.5 text-primary" />
-                  {selectedCoachObj.coachName}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {selectedCoachObj.shadowCategoryLabel && (
-                    <Badge variant="outline" className="text-[10px]">
-                      {selectedCoachObj.shadowCategoryLabel}
-                    </Badge>
-                  )}
-                  <Badge variant="secondary" className="text-[10px]">
-                    {selectedCoachObj.trackingMode === "attendance"
-                      ? `${selectedCoachObj.attendedClassesCount ?? 0} Classes`
-                      : selectedCoachObj.trackingMode === "pt_hours"
-                      ? `${selectedCoachObj.totalPtHours ?? 0} hrs`
-                      : `Phase ${selectedCoachObj.currentPhase || 1}/3`}
-                  </Badge>
-                </div>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                {selectedCoachObj.phaseLabel || "Observe + support"}
-              </p>
-              {selectedCoachObj.phoneNumber && (
-                <p className="text-[10px] text-muted-foreground">
-                  Phone: {selectedCoachObj.phoneNumber}
+            <div className="max-h-64 space-y-1.5 overflow-y-auto">
+              {rows.length === 0 && (
+                <p className="py-4 text-center text-xs text-muted-foreground">
+                  No shadow coaches available for this class
                 </p>
               )}
-
-              <div className="pt-2 border-t border-primary/20 flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground font-medium">
-                  {selectedCoachObj.trackingMode === "attendance"
-                    ? "Class Attendance Tracking"
-                    : "Curriculum & Training Targets"}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10 font-medium"
-                  onClick={handleOpenTargets}
-                  disabled={saving}
-                >
-                  <UserCheck className="h-3.5 w-3.5" />
-                  <span>
-                    {selectedCoachObj.trackingMode === "attendance" ? "Attendance" : "Coach's Targets"}
-                  </span>
-                </Button>
-              </div>
+              {rows.map((row) => {
+                const isSelected = selectedIds.includes(row.id);
+                return (
+                  <div
+                    key={row.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs"
+                  >
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => toggleCoach(row.id)}
+                        disabled={saving || (row.isMismatch && !isSelected)}
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-foreground">{row.name}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground">
+                          {row.detail}
+                        </span>
+                      </span>
+                    </label>
+                    {isSelected && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 shrink-0 gap-1.5 text-xs"
+                        onClick={() => handleOpenTargets(row.id)}
+                        disabled={saving}
+                      >
+                        <UserCheck className="h-3.5 w-3.5" />
+                        {row.targetsLabel}
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
+
         </div>
 
-        <DialogFooter className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t">
-          {canViewTargets ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleOpenTargets}
-              disabled={saving}
-              className="w-full sm:w-auto text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/5 font-medium"
-            >
-              <UserCheck className="h-3.5 w-3.5" />
-              <span>Coach's Targets</span>
-            </Button>
-          ) : (
-            <div />
-          )}
-
+        <DialogFooter className="pt-2 border-t">
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <Button
               type="button"
@@ -409,13 +341,14 @@ export function AssignShadowCoachDialog({
       </DialogContent>
 
       {/* Shadow Coach Targets Modal */}
-      {checklistOpen && (
+      {checklistCoachId && (
         <ShadowCoachChecklistModal
-          open={checklistOpen}
-          onClose={() => setChecklistOpen(false)}
+          open
+          onClose={() => setChecklistCoachId(null)}
           scheduledClassId={scheduledClassId}
           classTitle={classTitle}
-          shadowCoachName={selectedCoachObj?.coachName || currentShadowCoachName || undefined}
+          shadowCoachId={checklistCoachId}
+          shadowCoachName={rows.find((row) => row.id === checklistCoachId)?.name}
         />
       )}
     </Dialog>

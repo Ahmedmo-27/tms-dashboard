@@ -5,6 +5,10 @@ import { scheduledClassSchema } from "../schemas/scheduledClassSchema";
 import { parseStateError } from "../utils/state-errors";
 import { ScheduledClass } from "@/components/ui/schedule/columns";
 
+/** The forms post every selected shadow coach in one comma-separated field; empty means none. */
+const parseShadowCoachIds = (raw: FormDataEntryValue | null) =>
+  (raw?.toString() ?? "").split(",").filter(Boolean);
+
 export const scheduleClassAction = async (
   _prevState: any,
   formData: FormData
@@ -16,7 +20,7 @@ export const scheduleClassAction = async (
       endTime: formData.get("endTime"),
       availableSlots: Number(formData.get("availableSlots")),
       coachId: formData.getAll("coachId"),
-      shadowCoachId: formData.get("shadowCoachId")?.toString() || null,
+      shadowCoachId: parseShadowCoachIds(formData.get("shadowCoachId")),
       locationId: formData.get("locationId"),
     };
     const validatedData = scheduledClassSchema.parse(scls);
@@ -84,7 +88,7 @@ export const editClassAction = async (
       coachId: formData.getAll("coachId"),
     };
     if (rawShadowCoach !== null) {
-      scls.shadowCoachId = rawShadowCoach.toString() || null;
+      scls.shadowCoachId = parseShadowCoachIds(rawShadowCoach);
     }
 
     const response = await editClass(scid, scls);
