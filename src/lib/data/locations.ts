@@ -2,11 +2,15 @@ import { cache } from "react";
 import { tms } from "@/lib/tms-api";
 import { withRetry } from "@/lib/utils/retry-request";
 
+export type CheckInMode = "QR_SCAN" | "ACCESS_CARD";
+
 export type Location = {
   _id: string;
   branchName: string;
   location: string;
   locationUrl: string;
+  /** Missing on branches created before access cards; treat as QR_SCAN. */
+  checkInMode?: CheckInMode;
 };
 
 const CACHE_TTL_MS = 5 * 60 * 1000;

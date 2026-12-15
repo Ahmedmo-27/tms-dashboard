@@ -21,6 +21,7 @@ import { getScheduledClasses } from "@/lib/data/schedule";
 import type { Location } from "@/lib/data/locations";
 import type { ScheduledClass } from "@/components/ui/schedule/columns";
 import { useBranchContext } from "@/lib/hooks/use-branch-context";
+import { BranchesSection } from "@/components/ui/qr-codes/branches-section";
 
 interface QRCodesPageProps {
   locations: Location[];
@@ -42,7 +43,7 @@ function QRCodesPageInner({
   initialDate,
 }: QRCodesPageProps) {
   const searchParams = useSearchParams();
-  const { effectiveLocationId } = useBranchContext();
+  const { effectiveLocationId, isManagement } = useBranchContext();
 
   const [selectedDate, setSelectedDate] = useState<Date>(() =>
     parseDateParam(searchParams?.get("date") ?? initialDate)
@@ -148,16 +149,18 @@ function QRCodesPageInner({
 
   if (locations.length === 0) {
     return (
-      <div className="p-6">
+      <div className="p-6 space-y-6">
         <p className="text-muted-foreground">
           No locations available. Add a branch before generating QR codes.
         </p>
+        {isManagement && <BranchesSection locations={locations} />}
       </div>
     );
   }
 
   return (
     <div className="p-6 space-y-8">
+      {isManagement && <BranchesSection locations={locations} />}
       <div data-walkthrough="qr-type-selector">
         <h2 className="text-lg font-bold mb-4">Static QR Codes</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

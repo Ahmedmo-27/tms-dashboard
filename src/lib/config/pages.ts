@@ -27,6 +27,7 @@ import {
   Bell,
   HandCoins,
   ClipboardCheck,
+  IdCard,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { PermissionRole } from "@/lib/config/roles";
@@ -80,6 +81,12 @@ export const pagesMetadata: { navMain: NavGroup[] } = {
           url: "/dashboard/scans-monitor",
           icon: ScanBarcode,
           roles: ["management", "branch_admin", "accountant"],
+        },
+        {
+          title: "Card Check-in",
+          url: "/dashboard/check-in",
+          icon: IdCard,
+          roles: ["management", "branch_admin"],
         },
         {
           title: "QR Codes",
