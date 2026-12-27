@@ -40,10 +40,38 @@ function getJwtRole(token: string | null | undefined): string | null {
 }
 
 /**
+ * Browsers that visited the first Cloudflare release kept its pages and scripts, and mixed them
+ * with newer ones. Each browser drops its saved copies once; the cookie marks it done.
+ */
+export function middleware(request: NextRequest) {
+  const isPage = request.method === "GET" && request.nextUrl.pathname !== "/api/session";
+  if (!isPage || request.cookies.has("cache-reset")) return route(request);
+
+  // A tab opened before the reset fetches pages from script. Anything but page data makes Next.js
+  // load the address in full, which replaces the tab's old code.
+  if (request.headers.get("sec-fetch-dest") === "empty") {
+    return new NextResponse("Reload required", {
+      status: 409,
+      headers: { "Cache-Control": "no-store", "Clear-Site-Data": '"cache"' },
+    });
+  }
+
+  const response = route(request);
+  response.headers.set("Clear-Site-Data", '"cache"');
+  response.cookies.set("cache-reset", "1", {
+    path: "/",
+    maxAge: 31_536_000,
+    sameSite: "lax",
+    httpOnly: true,
+  });
+  return response;
+}
+
+/**
  * Edge UX gate: redirects unauthenticated users away from protected areas
  * and prevents cross-role access between Staff and Coach dashboards.
  */
-export function middleware(request: NextRequest) {
+function route(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("token")?.value;
 
