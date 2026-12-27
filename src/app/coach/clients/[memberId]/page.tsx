@@ -1,9 +1,11 @@
-"use client";
+import Content from "./client-detail";
 
-import { useParams } from "next/navigation";
-import { PackageDetail } from "@/components/coach/PackageDetail";
+// One prerendered page serves every id: middleware.ts rewrites to it and the
+// content reads the real id from the address.
+export function generateStaticParams() {
+  return [{ memberId: "shell" }];
+}
 
-export default function CoachClientDetailPage() {
-  const params = useParams<{ memberId: string }>();
-  return <PackageDetail memberId={params.memberId} />;
+export default function Page() {
+  return <Content />;
 }

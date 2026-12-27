@@ -71,22 +71,3 @@ export const logout = async () => {
     return null;
   }
 };
-
-export async function getAuthenticatedUser(): Promise<{
-  role?: string;
-  userId?: string;
-  _id?: string;
-  name?: string;
-  [key: string]: unknown;
-} | null> {
-  try {
-    const token = await getToken();
-    if (!token) {
-      return null;
-    }
-    const response = await tms.get("/auth/verifyToken");
-    return response.data?.data?.user ?? response.data?.user ?? null;
-  } catch {
-    return null;
-  }
-}

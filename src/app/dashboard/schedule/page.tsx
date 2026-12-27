@@ -1,4 +1,6 @@
-export const dynamic = "force-dynamic";
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import React from "react";
 import { getClasses } from "@/lib/data/class";
 import { SchedulePage } from "./schedulePage";
@@ -13,13 +15,13 @@ import NetworkErrorPage from "@/components/ui/error-pages/network-error-fullpage
 import UnauthorizedPage from "@/components/ui/error-pages/UnauthorizedPage";
 import { formatInTimeZone } from "date-fns-tz";
 
-export default async function Page({
+async function loadPage({
   searchParams,
 }: {
-  searchParams: Promise<{ locationId?: string; date?: string }>;
+  searchParams: { locationId?: string; date?: string };
 }) {
   try {
-    const params = await searchParams;
+    const params = searchParams;
     const locationId = params.locationId;
     const dateParam = params.date
       ? params.date
@@ -89,3 +91,5 @@ export default async function Page({
     throw error; // Let Next.js handle unexpected errors
   }
 }
+
+export default clientPage(loadPage, <Loading />);

@@ -1,4 +1,5 @@
 "use client";
+import { refreshPageData } from "@/lib/page-refresh";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,7 +9,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useEffect, useState, useActionState } from "react";
-import { useRouter } from "next/navigation";
 import { editPackageAction } from "@/lib/actions/package-actions";
 import type { Package } from "../../packages/columns";
 import {
@@ -59,7 +59,6 @@ function EditPackageForm({
   coaches: Coach[];
   onClose: () => void;
 }) {
-  const router = useRouter();
   const availableCategories =
     categories && categories.length > 0
       ? categories
@@ -114,7 +113,7 @@ function EditPackageForm({
       const result = await editPackageAction(currentState, formData);
       if (result.success) {
         onClose();
-        router.refresh();
+        refreshPageData();
         return initialState;
       } else {
         return {

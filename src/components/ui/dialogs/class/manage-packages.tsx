@@ -1,4 +1,5 @@
 "use client";
+import { refreshPageData } from "@/lib/page-refresh";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,6 @@ import { MultiSelect } from "../../multiselect";
 import { Class } from "../../classes/columns";
 import { Package } from "../../packages/columns";
 import { editPackage } from "@/lib/data/package";
-import { useRouter } from "next/navigation";
 import { Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -36,7 +36,6 @@ export default function ManagePackagesDialog({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
@@ -113,7 +112,7 @@ export default function ManagePackagesDialog({
     const failed = results.filter((r) => !r.success);
 
     setIsSaving(false);
-    router.refresh();
+    refreshPageData();
 
     if (failed.length > 0) {
       setErrorMessage(

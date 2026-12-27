@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/lib/store/store";
 import { setCredentials, logout } from "@/lib/store/features/authSlice";
-import { getAuthenticatedUser } from "@/lib/data/auth";
+import { getAuthenticatedUser } from "@/lib/data/session";
 import { isCoachRole, isStaffRole } from "@/lib/config/roles";
 
 export function AuthHydrator() {

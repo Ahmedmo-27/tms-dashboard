@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const scheduledClassSchema = z.object({
   clsId: z.string().trim().min(1, "Choose class"),
-  startTime: z.string().min(1, "Choose start Time").refine((date) => new Date(date) > new Date(new Date().toLocaleDateString()), "Start time must be in the future"),
+  startTime: z.string().min(1, "Choose start Time").refine((date) => new Date(date) > new Date(new Date().setHours(0, 0, 0, 0)), "Start time must be in the future"),
   endTime:  z.string().min(1, "Choose end Time"),
   coachId: z.array(z.string()).min(1, "Choose at least one coach"),
   shadowCoachId: z.array(z.string()).optional().nullable(),

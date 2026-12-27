@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,6 @@ import {
 } from "@/lib/utils/open-gym";
 import { getMembers } from "@/lib/data/member";
 import { Search } from "lucide-react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { ManagementBranchField } from "@/components/ui/management-branch-field";
 import { useManagementBranchSelection } from "@/lib/hooks/use-management-branch-selection";
@@ -63,7 +63,6 @@ export function OpenGymSubscribeDialog({
   onOpenChange?: (open: boolean) => void;
   mode?: "open-gym" | "all";
 }) {
-  const router = useRouter();
   const {
     locationId,
     setModalLocationId,
@@ -196,7 +195,7 @@ export function OpenGymSubscribeDialog({
       if (result.success) {
         toast.success(isAllPackages ? "Package added to member" : "Open gym package added");
         handleOpenChange(false);
-        router.refresh();
+        refreshPageData();
         return initialState;
       }
       return result;

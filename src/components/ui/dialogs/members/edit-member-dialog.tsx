@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import React, { useState, useEffect } from "react";
 import { useActionState } from "react";
 import {
@@ -15,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Pencil, Loader2 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { useRouter } from "next/navigation";
 import { editMemberAction } from "@/lib/actions/member-actions";
 
 interface EditMemberDialogProps {
@@ -40,7 +40,6 @@ export function EditMemberDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = open !== undefined ? open : internalOpen;
   const setIsOpen = onOpenChange || setInternalOpen;
-  const router = useRouter();
 
   const [name, setName] = useState(member.name || "");
   const [phoneNumber, setPhoneNumber] = useState(member.phone || "");
@@ -66,7 +65,7 @@ export function EditMemberDialog({
       if (result.success) {
         toast.success("Member updated successfully");
         setIsOpen(false);
-        router.refresh();
+        refreshPageData();
       }
       return result;
     },

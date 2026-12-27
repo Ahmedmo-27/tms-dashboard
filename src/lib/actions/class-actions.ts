@@ -1,5 +1,4 @@
-"use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/page-refresh";
 import { classSchema } from "../schemas/classSchema";
 import { Class } from "@/components/ui/classes/columns";
 import { addClass, editClass, deleteClass } from "../data/class";

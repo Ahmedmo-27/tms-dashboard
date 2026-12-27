@@ -1,7 +1,7 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -46,7 +46,6 @@ export function BranchFormDialog({
   open,
   onOpenChange,
 }: BranchFormDialogProps) {
-  const router = useRouter();
   const isEdit = Boolean(location);
 
   const [branchName, setBranchName] = useState("");
@@ -88,7 +87,7 @@ export function BranchFormDialog({
     invalidateLocationsCache();
     toast.success(isEdit ? "Branch updated" : "Branch added");
     onOpenChange(false);
-    router.refresh();
+    refreshPageData();
   };
 
   return (

@@ -1,4 +1,6 @@
-export const dynamic = "force-dynamic";
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import React from "react";
 import OrdersContainer from "@/components/ui/orders/orders-container";
 import { getOrders } from "@/lib/data/orders";
@@ -22,12 +24,12 @@ function parseCairoDateParam(raw?: string): string | undefined {
   return formatInTimeZone(dateObj, "Africa/Cairo", "yyyy-MM-dd");
 }
 
-export default async function Page({
+async function loadPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; locationId?: string }>;
+  searchParams: { date?: string; locationId?: string };
 }) {
-  const params = await searchParams;
+  const params = searchParams;
   const dateParam = parseCairoDateParam(params.date);
   const locationId = params.locationId;
   try {
@@ -69,3 +71,5 @@ export default async function Page({
     }
   }
 }
+
+export default clientPage(loadPage, <Loading />);

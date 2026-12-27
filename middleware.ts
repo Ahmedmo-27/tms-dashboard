@@ -8,6 +8,23 @@ import {
   STAFF_DASHBOARD_HOME,
 } from "@/lib/config/roles";
 
+/** Pages with an id share one prerendered page, so opening them needs no server rendering. */
+const ID_PAGE = /^\/(dashboard\/our-members|dashboard\/packages|coach\/clients)\/[^/]+$/;
+
+/** Browsers must re-check pages, or they reuse old ones that point at scripts a deploy removed. */
+function fresh(response: NextResponse) {
+  response.headers.set("Cache-Control", "private, no-cache");
+  return response;
+}
+
+function nextOrIdPage(request: NextRequest) {
+  const match = ID_PAGE.exec(request.nextUrl.pathname);
+  if (!match) return fresh(NextResponse.next());
+  const target = request.nextUrl.clone();
+  target.pathname = `/${match[1]}/shell`;
+  return fresh(NextResponse.rewrite(target));
+}
+
 function getJwtRole(token: string | null | undefined): string | null {
   if (!token) return null;
   try {
@@ -29,6 +46,15 @@ function getJwtRole(token: string | null | undefined): string | null {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("token")?.value;
+
+  // Asked by every page (see session-token.ts); answered here to keep it cheap.
+  if (pathname === "/api/session") {
+    return NextResponse.json(
+      { token: token || null },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
   const role = getJwtRole(token);
   const isCoach = isCoachRole(role);
   const isStaff = isStaffRole(role);
@@ -53,7 +79,7 @@ export function middleware(request: NextRequest) {
       target.search = "";
       return NextResponse.redirect(target);
     }
-    return NextResponse.next();
+    return fresh(NextResponse.next());
   }
 
   if (pathname.startsWith("/dashboard")) {
@@ -70,6 +96,12 @@ export function middleware(request: NextRequest) {
       loginUrl.search = "";
       return NextResponse.redirect(loginUrl);
     }
+    if (pathname === "/dashboard" && dashboardHome) {
+      const target = request.nextUrl.clone();
+      target.pathname = dashboardHome;
+      target.search = "";
+      return NextResponse.redirect(target);
+    }
   }
 
   if (pathname.startsWith("/coach")) {
@@ -82,10 +114,10 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return nextOrIdPage(request);
 }
 
 export const config = {
-  matcher: ["/", "/dashboard/:path*", "/coach/:path*", "/login"],
+  matcher: ["/", "/api/session", "/dashboard/:path*", "/coach/:path*", "/login"],
 };
 

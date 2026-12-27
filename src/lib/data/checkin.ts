@@ -1,6 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/page-refresh";
 import { tms } from "@/lib/tms-api";
 import { ApiError } from "@/core/api-error";
 import { getApiErrorMessage } from "@/lib/utils/api-error-message";

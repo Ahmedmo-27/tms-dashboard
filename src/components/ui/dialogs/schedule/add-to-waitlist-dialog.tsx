@@ -1,7 +1,7 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useRef, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Search, Clock, User, X, Loader2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,6 @@ export function AddToWaitlistDialog({
   scheduledClasses,
   onSuccess,
 }: AddToWaitlistDialogProps) {
-  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<MemberSearchHit[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -165,7 +164,7 @@ export function AddToWaitlistDialog({
       setIsSubmitting(true);
       await addToWaitlist(selectedMember.id, targetScid);
       toast.success(`${selectedMember.name} added to waitlist successfully`);
-      router.refresh();
+      refreshPageData();
       onSuccess?.();
       handleOpenChange(false);
     } catch (err: any) {

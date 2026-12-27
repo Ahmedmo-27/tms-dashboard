@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { Payment, columns, getPaymentColumns } from "./columns";
 import { DataTable } from "./data-table";
 import { EditPaymentDialog } from "./edit-payment-dialog";
@@ -248,9 +249,7 @@ export default function PaymentsContainer({
   const canClearDateFilter = hasDateInUrl || !isViewingToday;
 
   const handleRefresh = () => {
-    startTransition(() => {
-      router.refresh();
-    });
+    startTransition(() => refreshPageData());
   };
 
   const handleDateRangeChange = (range: DateRange | undefined) => {
@@ -745,13 +744,13 @@ export default function PaymentsContainer({
         payment={paymentToEdit}
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
-        onPaymentUpdated={() => router.refresh()}
+        onPaymentUpdated={() => refreshPageData()}
       />
       <DeletePaymentDialog
         payment={paymentToDelete}
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        onPaymentDeleted={() => router.refresh()}
+        onPaymentDeleted={() => refreshPageData()}
       />
     </div>
   );

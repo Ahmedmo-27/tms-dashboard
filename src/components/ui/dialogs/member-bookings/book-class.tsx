@@ -1,4 +1,5 @@
 "use client";
+import { refreshPageData } from "@/lib/page-refresh";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +10,6 @@ import {
 } from "@/components/ui/dialog";
 import { useCallback, useMemo, useState } from "react";
 import { useActionState } from "react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { isSameDay } from "date-fns";
 import { PopoverDatePicker } from "@/components/ui/popover-date-picker";
@@ -63,7 +63,6 @@ export default function BookClass({
   onOpenChange: controlledOnOpenChange,
   hideTrigger = false,
 }: BookClassProps) {
-  const router = useRouter();
   const user = useAppSelector((state) => state.auth.user);
   const canOverrideTime = canOverrideBookingTimeRestrictions(
     user?.role as string | undefined
@@ -172,7 +171,7 @@ export default function BookClass({
         setCls(null);
         setSelectedDate("");
         setOverrideTimeRestrictions(false);
-        router.refresh();
+        refreshPageData();
         return initialState;
       }
       return {

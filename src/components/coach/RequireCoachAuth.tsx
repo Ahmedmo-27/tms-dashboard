@@ -5,7 +5,8 @@ import { useAppSelector, useAppDispatch } from "@/lib/hooks";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logoutCoach, setCoachCredentials } from "@/lib/store/features/coachSlice";
-import { getCoachSession, logoutCoachAction } from "@/lib/actions/coach-auth-actions";
+import { logoutCoachAction } from "@/lib/actions/coach-auth-actions";
+import { getCoachSession } from "@/lib/data/session";
 import { clearClientToken } from "@/lib/client-token";
 import { Loader2 } from "lucide-react";
 

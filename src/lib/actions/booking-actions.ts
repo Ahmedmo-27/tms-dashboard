@@ -1,10 +1,8 @@
-"use server";
-
 import { attendanceSchema, nonUserBookingSchema, walkInSchema } from "../schemas/newUserSchema";
 import { attendNonUserBooking, bookClassForNonUser, bookWalkIn, saveNonUserBookingPayment } from "../data/bookings";
 import { ApiError, ConflictError } from "@/core/api-error";
 import { parseStateError } from "../utils/state-errors";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/page-refresh";
 
 export const bookNonUserAction = async (
   _prevState: any,

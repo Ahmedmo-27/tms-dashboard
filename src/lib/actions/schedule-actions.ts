@@ -1,5 +1,4 @@
-"use server"
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/page-refresh";
 import { cancelClass, editClass, scheduleClass } from "../data/schedule";
 import { scheduledClassSchema } from "../schemas/scheduledClassSchema";
 import { parseStateError } from "../utils/state-errors";

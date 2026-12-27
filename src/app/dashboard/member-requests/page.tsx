@@ -1,12 +1,13 @@
-export const dynamic = "force-dynamic";
-
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import MemberRequestsContent from "@/components/ui/member-requests/member-requests-content";
 import { getPackages } from "@/lib/data/package";
 import NetworkErrorPage from "@/components/ui/error-pages/network-error-fullpage";
 import { NetworkError, UnauthorizedError } from "@/core/api-error";
 import UnauthorizedPage from "@/components/ui/error-pages/UnauthorizedPage";
 
-export default async function Page() {
+async function loadPage() {
   try {
     const packages = await getPackages();
     return <MemberRequestsContent packages={packages} />;
@@ -20,3 +21,5 @@ export default async function Page() {
     throw error;
   }
 }
+
+export default clientPage(loadPage, <Loading />);

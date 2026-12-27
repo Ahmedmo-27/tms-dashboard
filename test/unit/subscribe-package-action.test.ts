@@ -23,7 +23,7 @@ vi.mock("@/lib/data/bookings", () => ({
   bookDropIn: vi.fn(),
   cancelBooking: vi.fn(),
 }));
-vi.mock("@/lib/data/auth", () => ({
+vi.mock("@/lib/data/session", () => ({
   getAuthenticatedUser: vi.fn().mockResolvedValue({ role: "branch_admin" }),
 }));
 

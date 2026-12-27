@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +19,6 @@ import {
 import { useBranchContext } from "@/lib/hooks/use-branch-context";
 import { getApiErrorMessage } from "@/lib/utils/api-error-message";
 import { Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
 type OpenGymPricingDialogProps = {
@@ -45,7 +45,6 @@ export function OpenGymPricingDialog({
   onOpenChange,
   onPriceUpdated,
 }: OpenGymPricingDialogProps) {
-  const router = useRouter();
   const { userLocationId, canViewAllBranches } = useBranchContext();
 
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -125,7 +124,7 @@ export function OpenGymPricingDialog({
       await Promise.all(promises);
       toast.success("Open gym drop-in prices saved successfully!");
       onPriceUpdated?.();
-      router.refresh();
+      refreshPageData();
       setOpen(false);
     } catch (err: unknown) {
       toast.error(

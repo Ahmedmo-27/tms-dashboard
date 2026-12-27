@@ -1,11 +1,13 @@
-export const dynamic = "force-dynamic";
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "../loading";
 import NetworkErrorPage from "@/components/ui/error-pages/network-error-fullpage";
 import UnauthorizedPage from "@/components/ui/error-pages/UnauthorizedPage";
 import { NetworkError, NotFoundError, UnauthorizedError } from "@/core/api-error";
 import { getLocations } from "@/lib/data/locations";
 import { CardCheckInDesk } from "@/components/ui/check-in/card-check-in-desk";
 
-export default async function Page() {
+async function loadPage() {
   try {
     const locations = await getLocations().catch((e) => {
       if (e instanceof NotFoundError) return [];
@@ -30,3 +32,5 @@ export default async function Page() {
     throw error;
   }
 }
+
+export default clientPage(loadPage, <Loading />);

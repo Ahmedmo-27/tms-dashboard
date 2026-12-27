@@ -1,7 +1,7 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,6 @@ export function InviteGuestDialog({
   packages: MemberPackage[];
   onClose: () => void;
 }) {
-  const router = useRouter();
   const { locationId, setModalLocationId, needsBranchSelection, hasLocationId } =
     useManagementBranchSelection();
   const [name, setName] = useState("");
@@ -82,7 +81,7 @@ export function InviteGuestDialog({
     toast.success(
       `${name.trim()} is checked in. ${result.data.invitationsLeft} of ${result.data.invitationsTotal} invitations left.`
     );
-    router.refresh();
+    refreshPageData();
     onClose();
   };
 
