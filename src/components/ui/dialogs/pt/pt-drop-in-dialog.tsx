@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,6 @@ import { getMembers } from "@/lib/data/member";
 import { getCoaches } from "@/lib/data/coaches";
 import { getPtDropInPrice } from "@/lib/data/pt";
 import { Search, ArrowBigRight } from "lucide-react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { OpenGymBranchSelect } from "@/components/ui/open-gym/branch-select";
 import { useManagementBranchSelection } from "@/lib/hooks/use-management-branch-selection";
@@ -93,7 +93,6 @@ export function PtDropInDialog({
   onSuccess,
   coaches: preloadedCoaches,
 }: PtDropInDialogProps) {
-  const router = useRouter();
   const {
     locationId,
     setModalLocationId,
@@ -271,7 +270,7 @@ export function PtDropInDialog({
         toast.success("Personal training drop-in recorded");
         handleOpenChange(false);
         onSuccess?.();
-        router.refresh();
+        refreshPageData();
         return memberInitialState;
       }
       return result;
@@ -287,7 +286,7 @@ export function PtDropInDialog({
         toast.success("Guest personal training drop-in recorded");
         handleOpenChange(false);
         onSuccess?.();
-        router.refresh();
+        refreshPageData();
         return guestInitialState;
       }
       return result;

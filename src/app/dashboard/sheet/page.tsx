@@ -1,5 +1,6 @@
-export const dynamic = "force-dynamic";
-
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import { redirect } from "next/navigation";
 import { DailySheetContainer } from "@/components/ui/daily-sheet/daily-sheet-container";
 import { getSheetDay } from "@/lib/data/daily-sheet";
@@ -16,12 +17,12 @@ function sheetDateParam(raw?: string): string {
   return formatInTimeZone(base, "Africa/Cairo", "yyyy-MM-dd");
 }
 
-export default async function SheetPage({
+async function loadPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; locationId?: string }>;
+  searchParams: { date?: string; locationId?: string };
 }) {
-  const params = await searchParams;
+  const params = searchParams;
   const date = sheetDateParam(params.date);
   let locationId = params.locationId;
 
@@ -65,3 +66,5 @@ export default async function SheetPage({
     throw error;
   }
 }
+
+export default clientPage(loadPage, <Loading />);

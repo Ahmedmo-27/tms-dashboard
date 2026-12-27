@@ -1,3 +1,4 @@
+import { refreshPageData } from "@/lib/page-refresh";
 import { ColumnDef } from "@tanstack/react-table";
 import DeletePackageDialog from "../dialogs/package/delete-package";
 import EditPackageDialog from "../dialogs/package/edit-package";
@@ -5,7 +6,6 @@ import { Edit, Eye, EyeClosed, LoaderIcon, Trash, Users } from "lucide-react";
 import { Button, buttonVariants } from "../button";
 import { Badge } from "../badge";
 import { changePackageVisibility } from "@/lib/data/package";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { Class } from "../classes/columns";
@@ -53,7 +53,6 @@ export type Package = {
 };
 
 function PackageVisibilityCell({ pkg }: { pkg: Package }) {
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isHidden, setIsHidden] = useState(pkg.hidden);
 
@@ -62,7 +61,7 @@ function PackageVisibilityCell({ pkg }: { pkg: Package }) {
     const newHidden = !isHidden;
     setIsHidden(newHidden);
     await changePackageVisibility(pkg._id, newHidden);
-    router.refresh();
+    refreshPageData();
     setIsLoading(false);
   };
 

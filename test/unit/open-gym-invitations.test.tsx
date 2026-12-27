@@ -13,7 +13,7 @@ vi.mock("@/lib/actions/open-gym-invitation-actions", () => ({
   inviteOpenGymGuestAction: (input: unknown) => invite(input),
   undoOpenGymInvitationAction: (input: unknown) => undo(input),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("@/lib/page-refresh", () => ({ refreshPageData: () => refresh() }));
 vi.mock("react-hot-toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
   default: { success: vi.fn(), error: vi.fn() },

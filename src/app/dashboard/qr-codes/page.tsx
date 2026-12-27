@@ -1,4 +1,6 @@
-export const dynamic = "force-dynamic";
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import NetworkErrorPage from "@/components/ui/error-pages/network-error-fullpage";
 import { QRCodesPage } from "@/components/ui/qr-codes/qr-codes-page";
 import { NetworkError, UnauthorizedError, NotFoundError } from "@/core/api-error";
@@ -7,13 +9,13 @@ import { getLocations } from "@/lib/data/locations";
 import UnauthorizedPage from "@/components/ui/error-pages/UnauthorizedPage";
 import { formatInTimeZone } from "date-fns-tz";
 
-export default async function Page({
+async function loadPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; locationId?: string }>;
+  searchParams: { date?: string; locationId?: string };
 }) {
   try {
-    const params = await searchParams;
+    const params = searchParams;
     const locationId = params.locationId;
     const todayCairo = formatInTimeZone(new Date(), "Africa/Cairo", "yyyy-MM-dd");
     const dateParam = params.date || todayCairo;
@@ -51,3 +53,5 @@ export default async function Page({
     throw error;
   }
 }
+
+export default clientPage(loadPage, <Loading />);

@@ -1,6 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/page-refresh";
 import {
   approveFreezeRequest,
   rejectFreezeRequest,

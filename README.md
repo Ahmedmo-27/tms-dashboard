@@ -29,8 +29,11 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deploy on Cloudflare
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The dashboard runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Create `.env.production.local` with `NEXT_PUBLIC_TMS_API_URL` set to the production API. Use that exact file name: it overrides the localhost URL in `.env.local` for production builds only. Next.js bakes the value in at build time, so changing it needs a new deploy.
+2. Sign in once with `npx wrangler login`.
+3. `npm run preview` runs the build locally in the Workers runtime.
+4. `npm run deploy` builds and publishes. Pushing to GitHub does not deploy.

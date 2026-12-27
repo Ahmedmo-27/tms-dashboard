@@ -1,7 +1,7 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { useAppSelector } from "@/lib/hooks";
 import { RootState } from "@/lib/store/store";
 import { createTmsSocket } from "@/lib/socket";
@@ -10,7 +10,6 @@ import { toast } from "react-hot-toast";
 import { AlertCircle } from "lucide-react";
 
 export function WaitlistNotificationListener() {
-  const router = useRouter();
   const authUser = useAppSelector((state: RootState) => state.auth.user) as any;
   const socketRef = useRef<any>(null);
 
@@ -105,7 +104,7 @@ export function WaitlistNotificationListener() {
           );
 
           // Refresh data so waitlist card updates
-          router.refresh();
+          refreshPageData();
         });
       } catch (err) {
         console.error("Waitlist socket init failed:", err);
@@ -122,7 +121,7 @@ export function WaitlistNotificationListener() {
         socketRef.current = null;
       }
     };
-  }, [shouldListen, role, userLocationId, router]);
+  }, [shouldListen, role, userLocationId]);
 
   return null;
 }

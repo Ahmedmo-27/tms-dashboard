@@ -1,9 +1,7 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/page-refresh";
 import { tms } from "@/lib/tms-api";
 import { getApiErrorMessage } from "@/lib/utils/api-error-message";
-import type { CheckInMode, Location } from "@/lib/data/locations";
+import { invalidateLocationsCache, type CheckInMode, type Location } from "@/lib/data/locations";
 
 export type LocationInput = {
   branchName: string;
@@ -17,6 +15,7 @@ export type LocationActionResult =
   | { ok: false; message: string };
 
 function revalidateBranchPages() {
+  invalidateLocationsCache();
   revalidatePath("/dashboard/qr-codes");
   revalidatePath("/dashboard/check-in");
 }

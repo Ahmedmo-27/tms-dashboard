@@ -1,5 +1,3 @@
-"use server";
-
 import { tms } from "../tms-api";
 import type { ScanSource } from "@/components/ui/scans/class-container";
 

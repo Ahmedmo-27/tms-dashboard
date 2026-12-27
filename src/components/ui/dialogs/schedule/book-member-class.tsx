@@ -1,8 +1,8 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,6 @@ export function BookMemberClassDialog({
   catalogPackages,
   date,
 }: BookMemberClassDialogProps) {
-  const router = useRouter();
   const user = useAppSelector((state) => state.auth.user);
   const canOverrideTime = canOverrideBookingTimeRestrictions(
     user?.role as string | undefined
@@ -219,7 +218,7 @@ export function BookMemberClassDialog({
         toast.success("Class booked successfully");
         setOpen(false);
         resetForm();
-        router.refresh();
+        refreshPageData();
         return initialState;
       }
 

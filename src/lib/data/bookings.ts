@@ -1,5 +1,4 @@
-"use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/page-refresh";
 import { tms } from "../tms-api";
 
 export const bookClass = async (

@@ -1,4 +1,6 @@
-export const dynamic = "force-dynamic";
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import React from "react";
 import CatalogPage from "./catalogPage";
 import { getClasses } from "@/lib/data/class";
@@ -18,12 +20,12 @@ import {
   PACKAGE_CATEGORIES,
 } from "@/lib/utils/catalog";
 
-export default async function Page({
+async function loadPage({
   searchParams,
 }: {
-  searchParams: Promise<{ locationId?: string }>;
+  searchParams: { locationId?: string };
 }) {
-  const params = await searchParams;
+  const params = searchParams;
   const locationId = params.locationId;
 
   let classes: Class[] = [];
@@ -80,3 +82,4 @@ export default async function Page({
   );
 }
 
+export default clientPage(loadPage, <Loading />);

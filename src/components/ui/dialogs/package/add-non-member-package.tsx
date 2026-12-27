@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,6 @@ import { ManagementBranchField } from "@/components/ui/management-branch-field";
 import { useManagementBranchSelection } from "@/lib/hooks/use-management-branch-selection";
 import { tms } from "@/lib/tms-api";
 import { Search } from "lucide-react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
 const paymentMethods = [
@@ -63,7 +63,6 @@ export function AddNonMemberPackage({
     hasLocationId,
     resetModalBranch,
   } = useManagementBranchSelection();
-  const router = useRouter();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = openProp ?? uncontrolledOpen;
   const [pkg, setPkg] = useState<Package | null>(null);
@@ -183,7 +182,7 @@ export function AddNonMemberPackage({
       if (result.success) {
         toast.success("Package added to non member");
         handleOpenChange(false);
-        router.refresh();
+        refreshPageData();
         return initialState;
       }
       return result;

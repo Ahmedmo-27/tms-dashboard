@@ -1,7 +1,7 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "react-hot-toast";
 import { ChevronDown, ChevronUp, Ticket, UserPlus } from "lucide-react";
@@ -30,7 +30,6 @@ export function OpenGymInvitations({
 }: {
   member: Pick<Member, "id" | "name" | "packages">;
 }) {
-  const router = useRouter();
   const [inviting, setInviting] = useState(false);
   const [showUsed, setShowUsed] = useState(false);
   const [undoing, setUndoing] = useState<UsedInvitation | null>(null);
@@ -60,7 +59,7 @@ export function OpenGymInvitations({
     }
     toast.success("Invitation returned and check-in removed");
     setUndoing(null);
-    router.refresh();
+    refreshPageData();
   };
 
   return (

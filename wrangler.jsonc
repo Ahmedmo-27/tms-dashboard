@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tms-dashboard",
+  // The Mind Space account; the login can see several accounts.
+  "account_id": "483f4e437e570e40c51cda6d30e396ee",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tms-dashboard" }],
+  "routes": [
+    { "pattern": "the-mind-space.com", "custom_domain": true },
+    { "pattern": "www.the-mind-space.com", "custom_domain": true }
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "minify": true,
+  "observability": { "enabled": true }
+}

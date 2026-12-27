@@ -1,4 +1,6 @@
-export const dynamic = "force-dynamic";
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import React from "react";
 import { ScanContainer } from "@/components/ui/scans/scan-container";
 import { getScheduledClasses } from "@/lib/data/schedule";
@@ -15,17 +17,17 @@ import { getClasses } from "@/lib/data/class";
 import { Class } from "@/components/ui/classes/columns";
 import { formatInTimeZone } from "date-fns-tz";
 
-export default async function Page({
+async function loadPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; checkInsDate?: string; locationId?: string }>;
+  searchParams: { date?: string; checkInsDate?: string; locationId?: string };
 }) {
   let scans: any = [];
   let checkIns: any = [];
   let packages: any = [];
   let classes: Class[] = [];
 
-  const params = await searchParams;
+  const params = searchParams;
   const locationId = params.locationId;
   const todayCairo = formatInTimeZone(new Date(), "Africa/Cairo", "yyyy-MM-dd");
   const dateParam = params.date || todayCairo;
@@ -81,3 +83,5 @@ export default async function Page({
     );
   }
 }
+
+export default clientPage(loadPage, <Loading />);

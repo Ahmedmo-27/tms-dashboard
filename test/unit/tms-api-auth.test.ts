@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { InternalAxiosRequestConfig } from "axios";
 
 const getToken = vi.fn<() => Promise<string | null>>();
-vi.mock("@/lib/cookie", () => ({ getToken: () => getToken() }));
+vi.mock("@/lib/cookie", () => ({ getToken: vi.fn() }));
+vi.mock("@/lib/session-token", () => ({ fetchSessionToken: () => getToken() }));
 
 /** An adapter that only accepts `good`, recording the Authorization header of each call. */
 function adapterAccepting(good: string, seen: (string | undefined)[]) {

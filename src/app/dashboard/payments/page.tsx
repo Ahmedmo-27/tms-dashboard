@@ -1,4 +1,6 @@
-export const dynamic = "force-dynamic";
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import React from "react";
 import PaymentsContainer from "@/components/ui/payments/payments-container";
 import { PaymentsPinGate } from "@/components/ui/payments/payments-pin-gate";
@@ -19,19 +21,19 @@ function cairoDateParam(raw?: string): string {
   return formatInTimeZone(base, "Africa/Cairo", "yyyy-MM-dd");
 }
 
-export default async function Page({
+async function loadPage({
   searchParams,
 }: {
-  searchParams: Promise<{
+  searchParams: {
     date?: string;
     startDate?: string;
     endDate?: string;
     from?: string;
     to?: string;
     locationId?: string;
-  }>;
+  };
 }) {
-  const params = await searchParams;
+  const params = searchParams;
   const rawStart = params.startDate || params.from;
   const rawEnd = params.endDate || params.to;
 
@@ -109,3 +111,5 @@ export default async function Page({
     }
   }
 }
+
+export default clientPage(loadPage, <Loading />);

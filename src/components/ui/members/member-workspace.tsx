@@ -1,7 +1,7 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import {
   Copy,
@@ -71,7 +71,6 @@ export function MemberWorkspace({
   packages: CatalogPackage[];
   scheduledClasses: ScheduledClass[];
 }) {
-  const router = useRouter();
   const user = useAppSelector((state) => state.auth.user);
   const canAssignSalesRep = canAssignSalesAttribution(
     user?.role as string | undefined
@@ -318,7 +317,7 @@ export function MemberWorkspace({
                 accountsLoading={salesAccountsLoading}
                 open={assignSalesRepOpen}
                 onOpenChange={setAssignSalesRepOpen}
-                onAssigned={() => router.refresh()}
+                onAssigned={() => refreshPageData()}
               />
             )}
           </div>

@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { useState, useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useRouter } from "next/navigation";
-import { getAuthenticatedUser, logout as serverLogout } from "@/lib/data/auth";
+import { logout as serverLogout } from "@/lib/data/auth";
+import { getAuthenticatedUser } from "@/lib/data/session";
 import { setCredentials, logout } from "@/lib/store/features/authSlice";
 import { isCoachRole, isStaffRole } from "@/lib/config/roles";
 

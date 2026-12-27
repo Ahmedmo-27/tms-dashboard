@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -16,7 +17,6 @@ import {
   Plus,
 } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { WaitlistMember } from "./columns";
 import {
   promoteFromWaitlist,
@@ -79,7 +79,6 @@ export function WaitlistContainer({
   scid?: string;
   onWaitlistChange?: (items: WaitlistMember[]) => void;
 }) {
-  const router = useRouter();
   const [items, setItems] = useState<WaitlistMember[]>(waitlist);
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingUid, setLoadingUid] = useState<string | null>(null);
@@ -110,7 +109,7 @@ export function WaitlistContainer({
       const updated = items.filter((m) => m.uid !== member.uid);
       setItems(updated);
       onWaitlistChange?.(updated);
-      router.refresh();
+      refreshPageData();
       toast.success(`Booking confirmed for ${member.name}! Transferred to class.`);
     } catch (err: any) {
       console.error("Confirm waitlist error:", err);
@@ -128,7 +127,7 @@ export function WaitlistContainer({
       const updated = items.filter((m) => m.uid !== member.uid);
       setItems(updated);
       onWaitlistChange?.(updated);
-      router.refresh();
+      refreshPageData();
       toast.success("Member removed from waitlist");
     } catch (err: any) {
       console.error("Remove waitlist error:", err);
@@ -349,9 +348,9 @@ export function WaitlistContainer({
               const refreshed = await getWaitlistedMembers(scid);
               setItems(refreshed);
               onWaitlistChange?.(refreshed);
-              router.refresh();
+              refreshPageData();
             } catch {
-              router.refresh();
+              refreshPageData();
             }
           }}
         />

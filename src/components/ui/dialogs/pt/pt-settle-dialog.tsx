@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useMemo, useState } from "react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,6 @@ import { settleOwedPtSessionAction } from "@/lib/actions/pt-actions";
 import { getMembers } from "@/lib/data/member";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { useRouter } from "next/navigation";
 import { AlertCircle, DollarSign } from "lucide-react";
 import type { MemberPackage } from "@/components/ui/members/columns";
 
@@ -82,7 +82,6 @@ export function PtSettleDialog({
   trigger,
   onSuccess,
 }: PtSettleDialogProps) {
-  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
@@ -187,7 +186,7 @@ export function PtSettleDialog({
         );
         handleOpenChange(false);
         onSuccess?.();
-        router.refresh();
+        refreshPageData();
         return initialState;
       }
       return result;

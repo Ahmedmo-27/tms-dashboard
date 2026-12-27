@@ -1,4 +1,6 @@
-export const dynamic = "force-dynamic";
+"use client";
+import { clientPage } from "@/components/client-page";
+import Loading from "./loading";
 import ProductsContainer, {
   Product,
 } from "@/components/ui/checkout/products-container";
@@ -7,7 +9,7 @@ import UnauthorizedPage from "@/components/ui/error-pages/UnauthorizedPage";
 import { NetworkError, UnauthorizedError } from "@/core/api-error";
 import { getProducts } from "@/lib/data/products";
 
-export default async function Page() {
+async function loadPage() {
   try {
     const products: Product[] = await getProducts();
     return (
@@ -31,3 +33,5 @@ export default async function Page() {
     }
   }
 }
+
+export default clientPage(loadPage, <Loading />);

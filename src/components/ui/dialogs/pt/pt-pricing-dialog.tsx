@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +23,6 @@ import {
 } from "@/lib/data/pt";
 import { getApiErrorMessage } from "@/lib/utils/api-error-message";
 import { Building2, Check, Loader2, RotateCcw, UserCheck } from "lucide-react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
 type PtPricingDialogProps = {
@@ -46,7 +46,6 @@ export function PtPricingDialog({
   onOpenChange,
   onPriceUpdated,
 }: PtPricingDialogProps) {
-  const router = useRouter();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : uncontrolledOpen;
@@ -132,7 +131,7 @@ export function PtPricingDialog({
       await Promise.all(promises);
       toast.success("Branch PT drop-in prices saved successfully!");
       onPriceUpdated?.();
-      router.refresh();
+      refreshPageData();
       setOpen(false);
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err) || "Failed to save branch prices");
@@ -157,7 +156,7 @@ export function PtPricingDialog({
       await Promise.all(promises);
       toast.success("Coach PT drop-in prices saved successfully!");
       onPriceUpdated?.();
-      router.refresh();
+      refreshPageData();
       setOpen(false);
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err) || "Failed to save coach prices");

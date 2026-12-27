@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getToken = vi.fn<() => Promise<string | null>>();
-vi.mock("@/lib/cookie", () => ({ getToken: () => getToken() }));
+vi.mock("@/lib/cookie", () => ({ getToken: vi.fn() }));
+vi.mock("@/lib/session-token", () => ({ fetchSessionToken: () => getToken() }));
 
 async function load() {
   vi.resetModules();

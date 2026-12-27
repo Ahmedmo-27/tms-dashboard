@@ -1,5 +1,4 @@
-"use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "@/lib/page-refresh";
 import {
   PreviousSessionDateInput,
   editMemberPackage,
@@ -15,7 +14,7 @@ import { parseStateError } from "../utils/state-errors";
 import { bookClass, bookDropIn, cancelBooking } from "../data/bookings";
 import { nonUserDataSchema, editMemberSchema, addNonMemberPackageSchema } from "../schemas/newUserSchema";
 import { bookClassSchema } from "../schemas/bookClassSchema";
-import { getAuthenticatedUser } from "../data/auth";
+import { getAuthenticatedUser } from "../data/session";
 import { canOverrideBookingTimeRestrictions } from "../config/roles";
 
 export const acceptMemberAction = async (uid: string) => {

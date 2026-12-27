@@ -1,3 +1,4 @@
+import { refreshPageData } from "@/lib/page-refresh";
 import { Card, CardContent } from "../card";
 import { Badge } from "../badge";
 import { Button } from "../button";
@@ -59,7 +60,7 @@ export function MobilePackageCard({
     const newHidden = !isHidden;
     setIsHidden(newHidden);
     await changePackageVisibility(pkg._id, newHidden);
-    router.refresh();
+    refreshPageData();
     setIsLoading(false);
   };
 
