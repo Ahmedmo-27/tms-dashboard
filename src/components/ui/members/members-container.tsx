@@ -1,8 +1,13 @@
 "use client";
 
+import { MEMBERS_FIRST_PAGE, MEMBERS_PAGE_SIZE, takePreloaded } from "@/lib/data/preload-store";
+import {
+  RegisterMember,
+} from "@/components/ui/dialogs/lazy";
 import { Member, columns } from "./columns";
 import { DataTable } from "./data-table";
 import { getMembers } from "@/lib/data/member";
+import { onPageRefresh } from "@/lib/page-refresh";
 import MembersPagination from "./members-pagination";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,10 +24,9 @@ import NetworkErrorPage from "../error-pages/network-error";
 import { NetworkError, NotFoundError, UnauthorizedError, RateLimitError } from "@/core/api-error";
 import NotFoundErrorPage from "../error-pages/not-found-error";
 import UnauthorizedPage from "../error-pages/UnauthorizedPage";
-import { RegisterMember } from "@/components/ui/dialogs/members/register-member";
-import { ExportMembersDialog } from "./export-members-dialog";
+import { lazyDialog } from "@/components/lazy-dialog";
 
-export const MEMBERS_PAGE_SIZE = 25;
+const ExportMembersDialog = lazyDialog(() => import("./export-members-dialog").then((m) => m.ExportMembersDialog));
 
 export default function MembersContainer({ pkgId, packageName }: { pkgId?: string; packageName?: string } = {}) {
   const router = useRouter();
@@ -48,14 +52,10 @@ export default function MembersContainer({ pkgId, packageName }: { pkgId?: strin
     setIsLoading(true);
     setError(null);
     try {
-      const response = await getMembers(
-        debouncedTerm || null,
-        page,
-        MEMBERS_PAGE_SIZE,
-        undefined,
-        pkgId,
-        "list"
-      );
+      const load = () =>
+        getMembers(debouncedTerm || null, page, MEMBERS_PAGE_SIZE, undefined, pkgId, "list");
+      const isFirstPage = !debouncedTerm && page === 1 && !pkgId;
+      const response = isFirstPage ? await takePreloaded(MEMBERS_FIRST_PAGE, load) : await load();
       if (requestId === activeRequestRef.current) {
         setData(response.data || []);
         setTotalMembers(response.total ?? 0);
@@ -79,6 +79,9 @@ export default function MembersContainer({ pkgId, packageName }: { pkgId?: strin
   useEffect(() => {
     fetchData();
   }, [fetchData, page]);
+
+  // Saves such as "Edit member" ask the page on screen to reload its data
+  useEffect(() => onPageRefresh(fetchData), [fetchData]);
 
   useEffect(() => {
     searchParamsRef.current = searchParams;

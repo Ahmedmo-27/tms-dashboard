@@ -19,7 +19,7 @@ import { AssignShadowCoachDialog } from "@/components/coach/AssignShadowCoachDia
 import { useAppSelector } from "@/lib/hooks";
 import type { RootState } from "@/lib/store/store";
 import { canManageShadowCoaches } from "@/lib/config/roles";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 
 interface SessionClientsModalProps {
   session: SessionDto | null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSkeleton } from "@/components/ui/loading/content-skeletons";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useCoachApi } from "@/hooks/useCoachApi";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import {
   User,
   UserCheck,
   Search,
-  Loader2,
   RefreshCw,
   AlertCircle,
   GraduationCap,
@@ -308,10 +308,7 @@ export function ClassAssignmentsView() {
 
       {/* Classes List */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground text-xs gap-2">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          Loading class schedule...
-        </div>
+        <ListSkeleton rows={6} label="Loading class schedule" />
       ) : filteredClasses.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground text-xs">

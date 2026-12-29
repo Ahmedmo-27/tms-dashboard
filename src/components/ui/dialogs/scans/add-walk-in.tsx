@@ -1,4 +1,5 @@
 "use client";
+import { WalkInTrigger } from "@/components/ui/dialogs/triggers";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,7 +16,7 @@ import { ApiError } from "@/core/api-error";
 import { addWalkIn } from "@/lib/actions/booking-actions";
 import { ManagementBranchField } from "@/components/ui/management-branch-field";
 import { useManagementBranchSelection } from "@/lib/hooks/use-management-branch-selection";
-import { Plus, ArrowBigRight } from "lucide-react";
+import { ArrowBigRight } from "lucide-react";
 import { format } from "date-fns";
 import { PopoverDatePicker } from "@/components/ui/popover-date-picker";
 import {
@@ -54,12 +55,15 @@ interface ActionState {
 const OBJECT_ID_RE = /^[a-fA-F0-9]{24}$/;
 
 export function AddWalkIn({
+  defaultOpen = false,
   scid,
   compact = false,
   classTitle,
   startTime,
   onSuccess,
 }: {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   scid: string;
   compact?: boolean;
   classTitle?: string;
@@ -85,7 +89,7 @@ export function AddWalkIn({
     },
   };
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isLoading, setIsLoading] = useState(false);
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -173,19 +177,13 @@ export function AddWalkIn({
   return (
     <div>
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-        <Button
-          variant={compact ? "outline" : "ghost"}
-          size={compact ? "sm" : "default"}
-          onSelect={(e) => e.preventDefault()}
+        <WalkInTrigger
+          compact={compact}
           onClick={() => {
             resetModalBranch();
             setIsOpen(true);
           }}
-          className={compact ? "cursor-pointer" : "cursor-pointer border-2 w-full"}
-        >
-          <Plus />
-          {compact ? "Walk-in" : "Add Walk In"}
-        </Button>
+        />
 
         <DialogContent className="z-50 max-w-md">
           <DialogHeader>

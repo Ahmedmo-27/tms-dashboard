@@ -32,10 +32,20 @@ export function MaintenanceReminderListener() {
 
     let mounted = true;
 
+    // Runs in hidden tabs too, because the chime is meant to call staff back.
+    // Instead it skips the request when no reminder can be due: outside a
+    // reminder window, or once this window has been dealt with.
+    let handledWindow = "";
+
     async function checkMaintenanceStatus() {
+      const startedAt = new Date();
+      const windowNow = getCurrentMilestone(startedAt.getMinutes());
+      const windowKey = `${startedAt.toDateString()}-${startedAt.getHours()}-${windowNow}`;
+      if (!windowNow || windowKey === handledWindow) return;
       try {
         const slotData: CurrentSlotData = await getCurrentMaintenanceSlot(userLocationId);
         if (!mounted || !slotData) return;
+        handledWindow = windowKey;
 
         // Reset alerted set when hour changes
         if (currentSlotHourRef.current !== slotData.slotHour) {

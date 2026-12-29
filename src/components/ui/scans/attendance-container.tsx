@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  EditScanRow,
+  PtSettleDialog,
+} from "@/components/ui/dialogs/lazy";
 import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -21,8 +25,6 @@ import { ClassScan } from "./class-container";
 import { BranchPill } from "../branch-pill";
 import { CopyAttendanceForSheetButton } from "./copy-attendance-for-sheet-button";
 import { ScanMemberLink } from "./scan-member-link";
-import { EditScanRow } from "../dialogs/scans/edit-scan-row";
-import { PtSettleDialog } from "../dialogs/pt/pt-settle-dialog";
 import { Button } from "@/components/ui/button";
 import { deleteScanRow } from "@/lib/data/scan-rows";
 import { getApiErrorMessage } from "@/lib/utils/api-error-message";

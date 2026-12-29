@@ -1,5 +1,6 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import { clearClientToken, getClientToken } from "./client-token";
+import { clearReferenceCacheAfterWrite } from "./data/reference-cache";
 import { ApiError, UnauthorizedError } from "@/core/api-error";
 
 const API_URL =
@@ -24,7 +25,10 @@ export const tms = axios.create({
 type AuthedConfig = InternalAxiosRequestConfig & { _authToken?: string | null; _authRetried?: boolean };
 
 tms.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    clearReferenceCacheAfterWrite(response.config.method, response.config.url);
+    return response;
+  },
   async (error) => {
     const apiError = ApiError.handle(error);
     if (apiError instanceof UnauthorizedError && typeof window !== "undefined") {

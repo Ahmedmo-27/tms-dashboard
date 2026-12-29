@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { Download, FileText, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { financeApi, type OverviewData } from "@/lib/data/finance";

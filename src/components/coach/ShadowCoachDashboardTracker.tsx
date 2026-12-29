@@ -1,5 +1,6 @@
 "use client";
 
+import { ChecklistSkeleton } from "@/components/ui/loading/content-skeletons";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCoachApi } from "@/hooks/useCoachApi";
@@ -18,7 +19,6 @@ import {
   Sparkles,
   AlertCircle,
   RefreshCw,
-  Loader2,
   Calendar,
   Check,
   Info,
@@ -73,10 +73,7 @@ export function ShadowCoachDashboardTracker({
   if (loading) {
     return (
       <Card className={cn("p-6", className)}>
-        <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
-          <Loader2 className="h-7 w-7 animate-spin text-primary" />
-          <p className="text-sm">Loading your shadow training checklist...</p>
-        </div>
+        <ChecklistSkeleton label="Loading your shadow training checklist" />
       </Card>
     );
   }

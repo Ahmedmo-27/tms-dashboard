@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { ArrowLeft, Download, FileText, Printer } from "lucide-react";
 import { endOfMonth, format, parseISO } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";

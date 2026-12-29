@@ -1,3 +1,10 @@
+import {
+  AddClasses,
+  ExtendPackage,
+  CancelPackageDialog,
+  RecordPastSessionsDialog,
+  FreezePackageDialog,
+} from "@/components/ui/dialogs/lazy";
 import { Card, CardContent } from "../card";
 import { Badge } from "../badge";
 import { Button } from "../button";
@@ -13,11 +20,6 @@ import { useState } from "react";
 import { MemberPackage } from "../members/columns";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import AddClasses from "../dialogs/member package/add-classes";
-import ExtendPackage from "../dialogs/member package/extend-package";
-import CancelPackageDialog from "../dialogs/member package/cancel-package";
-import RecordPastSessionsDialog from "../dialogs/member package/record-past-sessions-dialog";
-import { FreezePackageDialog } from "../dialogs/freeze/freeze-package-dialog";
 import { adminUnfreezePackageAction } from "@/lib/actions/freeze-actions";
 import toast from "react-hot-toast";
 import { getActionErrorMessage } from "@/lib/utils/api-error-message";

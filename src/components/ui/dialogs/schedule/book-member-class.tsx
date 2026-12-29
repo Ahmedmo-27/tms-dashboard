@@ -1,5 +1,6 @@
 "use client";
 
+import { BookMemberClassTrigger } from "@/components/ui/dialogs/triggers";
 import { refreshPageData } from "@/lib/page-refresh";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
@@ -45,6 +46,8 @@ type MemberSearchHit = {
 };
 
 interface BookMemberClassDialogProps {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   scheduledClasses: ScheduledClass[];
   allScheduledClasses: ScheduledClass[];
   catalogPackages: Package[];
@@ -52,6 +55,7 @@ interface BookMemberClassDialogProps {
 }
 
 export function BookMemberClassDialog({
+  defaultOpen = false,
   scheduledClasses,
   allScheduledClasses,
   catalogPackages,
@@ -61,7 +65,7 @@ export function BookMemberClassDialog({
   const canOverrideTime = canOverrideBookingTimeRestrictions(
     user?.role as string | undefined
   );
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<MemberSearchHit[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -244,9 +248,7 @@ export function BookMemberClassDialog({
 
   return (
     <div>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Book a class
-      </Button>
+      <BookMemberClassTrigger onClick={() => setOpen(true)} />
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">

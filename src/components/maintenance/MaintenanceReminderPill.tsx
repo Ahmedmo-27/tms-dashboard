@@ -31,6 +31,7 @@ import {
   MaintenanceItemId,
   MaintenanceCheckItem,
 } from "@/lib/data/maintenance";
+import { startVisibleInterval } from "@/lib/utils/visible-interval";
 import toast from "react-hot-toast";
 
 const ITEM_ICONS: Record<
@@ -70,8 +71,7 @@ export function MaintenanceReminderPill() {
   useEffect(() => {
     fetchStatus();
     // Refresh status every 60 seconds
-    const interval = setInterval(fetchStatus, 60000);
-    return () => clearInterval(interval);
+    return startVisibleInterval(fetchStatus, 60000);
   }, [fetchStatus]);
 
   if (!isStaffEligible || !userLocationId || !slotData) {

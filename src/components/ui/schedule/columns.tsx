@@ -1,3 +1,10 @@
+import {
+  CancelClassDialog,
+  EditSlotsDialog,
+  EditClassComponent,
+  BookNonUserDialog,
+  AddToWaitlistDialog,
+} from "@/components/ui/dialogs/lazy";
 import { formatShadowCoaches } from "@/lib/utils/shadow-coaches";
 import type { ShadowCoachRefDto } from "@/types/coach.types";
 import { useState } from "react";
@@ -15,11 +22,6 @@ import { ShowBookedMembers } from "./show-booked-members";
 import { Member } from "./show-booked-members";
 import { ShowWaitlist } from "./show-waitlist";
 import { format } from "date-fns";
-import CancelClassDialog from "../dialogs/schedule/cancel-class";
-import EditSlotsDialog from "../dialogs/schedule/edit-slots";
-import { EditClassComponent } from "../dialogs/schedule/edit-class";
-import { BookNonUserDialog } from "../dialogs/schedule/book-non-user";
-import { AddToWaitlistDialog } from "../dialogs/schedule/add-to-waitlist-dialog";
 
 export interface AttendanceConfirmation {
   confirmed: boolean;

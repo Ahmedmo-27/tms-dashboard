@@ -1,9 +1,11 @@
+import {
+  ScheduleClass,
+  BookMemberClassDialog,
+  AddToWaitlistDialog,
+} from "@/components/ui/dialogs/lazy";
 import { useState } from "react";
 import { ScheduledClass, getColumns } from "./columns";
 import { DataTable } from "./data-table";
-import { ScheduleClass } from "../dialogs/schedule/schedule-class";
-import { BookMemberClassDialog } from "../dialogs/schedule/book-member-class";
-import { AddToWaitlistDialog } from "../dialogs/schedule/add-to-waitlist-dialog";
 import { MobileScheduledClassCard } from "./mobile-scheduled-class-card";
 import type { Location } from "@/lib/data/locations";
 import { Package } from "@/components/ui/packages/columns";

@@ -1,12 +1,13 @@
 "use client";
 
+import { SkeletonTable } from "@/components/ui/loading/skeleton-table";
 import { useEffect, useState, useCallback } from "react";
 import { FreezeRequestItem, getFreezeRequests } from "@/lib/data/freeze";
 import { FreezeRequestsTable } from "./freeze-requests-table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, RotateCcw, Loader2, Snowflake } from "lucide-react";
+import { Search, RotateCcw, Snowflake } from "lucide-react";
 import { useBranchContext } from "@/lib/hooks/use-branch-context";
 
 export default function FreezeRequestsContainer() {
@@ -100,10 +101,7 @@ export default function FreezeRequestsContainer() {
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="h-8 w-8 animate-spin mb-2" />
-          <p className="text-sm">Loading freeze requests...</p>
-        </div>
+        <SkeletonTable columns={6} rows={8} showSearch={false} showActions={false} showPagination={false} />
       ) : (
         <>
           <div data-walkthrough="freeze-requests-table">

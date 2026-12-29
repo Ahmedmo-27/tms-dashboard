@@ -31,12 +31,13 @@ async function loadPage({
   const locationId = params.locationId;
   const todayCairo = formatInTimeZone(new Date(), "Africa/Cairo", "yyyy-MM-dd");
   const dateParam = params.date || todayCairo;
-  const checkInsDateParam = params.checkInsDate || todayCairo;
+  const checkInsDateParam = params.checkInsDate || dateParam;
   try {
-    const [scheduledClasses, packagesData, classesData] = await Promise.all([
+    const [scheduledClasses, packagesData, classesData, dailyAttendance] = await Promise.all([
       getScheduledClasses(locationId, dateParam),
       getPackages(locationId),
       getClasses(locationId),
+      getDailyAttendance(checkInsDateParam, locationId),
     ]);
     packages = packagesData;
     classes = classesData;
@@ -45,7 +46,6 @@ async function loadPage({
     } else {
       scans = [];
     }
-    const dailyAttendance = await getDailyAttendance(checkInsDateParam, locationId);
     if (dailyAttendance && dailyAttendance.length > 0) {
       checkIns = parseDailyAttendance(dailyAttendance);
     } else {

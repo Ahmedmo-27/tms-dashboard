@@ -1,5 +1,6 @@
 "use client";
 
+import { TableRowsSkeleton } from "@/components/ui/loading/table-rows-skeleton";
 import React, { useState, useEffect, useCallback } from "react";
 import {
   sendNotification,
@@ -709,11 +710,7 @@ export function NotificationsContainer() {
                 </TableHeader>
                 <TableBody>
                   {isHistoryLoading ? (
-                    <TableRow>
-                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground text-xs">
-                        Loading notification history...
-                      </TableCell>
-                    </TableRow>
+                    <TableRowsSkeleton rows={6} columns={7} label="Loading notification history" />
                   ) : historyItems.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={7} className="text-center py-8 text-muted-foreground text-xs">

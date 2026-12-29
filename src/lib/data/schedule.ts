@@ -6,7 +6,9 @@ import { formatInTimeZone } from "date-fns-tz";
 
 export const getScheduledClasses = async (
   locationId?: string,
-  date?: string | Date
+  date?: string | Date,
+  /** Load only this class (needs `date`). */
+  scid?: string
 ): Promise<ScheduledClass[]> => {
   try {
     let scheduledClasses: any = [];
@@ -21,11 +23,15 @@ export const getScheduledClasses = async (
           : formatInTimeZone(date, "Africa/Cairo", "yyyy-MM-dd");
       params.date = dateStr;
       params.startDate = dateStr;
+      if (scid) params.scid = scid;
     }
-    const response = await tms.get("/admin/schedule", { params: Object.keys(params).length ? params : undefined });
-    const nonUserBookingsResponse = await tms.get("/admin/nonUserBooking", {
-      params: Object.keys(params).length ? params : undefined,
-    });
+    const [response, nonUserBookingsResponse] = await Promise.all([
+      // "slim" leaves out the user, coach and class details no screen shows.
+      tms.get("/admin/schedule", { params: { ...params, view: "slim" } }),
+      tms.get("/admin/nonUserBooking", {
+        params: Object.keys(params).length ? params : undefined,
+      }),
+    ]);
     if (response.data?.data) {
       scheduledClasses = parseSchedule(
         response.data.data,

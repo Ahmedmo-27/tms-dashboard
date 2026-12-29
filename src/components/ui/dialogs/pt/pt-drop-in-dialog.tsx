@@ -65,6 +65,8 @@ interface PtDropInDialogProps {
   uid?: string;
   memberName?: string;
   triggerLabel?: string;
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   triggerVariant?: "default" | "outline" | "ghost";
   triggerClassName?: string;
   hideTrigger?: boolean;
@@ -82,6 +84,7 @@ type FormState = {
 };
 
 export function PtDropInDialog({
+  defaultOpen = false,
   uid: presetUid,
   memberName: presetMemberName,
   triggerLabel = "PT drop-in",
@@ -100,7 +103,7 @@ export function PtDropInDialog({
     hasLocationId,
     resetModalBranch,
   } = useManagementBranchSelection();
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : uncontrolledOpen;
   const [tab, setTab] = useState<"member" | "guest">("member");

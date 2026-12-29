@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonTable } from "@/components/ui/loading/skeleton-table";
 import { useCallback, useEffect, useState } from "react";
 import { getTickets, Ticket } from "@/lib/data/tickets";
 import { TicketColumnsWrapper } from "./columns";
@@ -141,9 +142,7 @@ export default function TicketsContainer() {
 
           <div className="rounded-md border">
             {isLoading ? (
-              <div className="flex items-center justify-center py-12 text-muted-foreground">
-                Loading tickets...
-              </div>
+              <SkeletonTable columns={6} rows={8} showSearch={false} showActions={false} showPagination={false} />
             ) : (
               <DataTable columns={columns} data={data} />
             )}

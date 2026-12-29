@@ -1,11 +1,12 @@
 "use client";
 
+import { SkeletonTable } from "@/components/ui/loading/skeleton-table";
 import { useEffect, useState, useCallback } from "react";
 import { FrozenPackageItem, getFrozenPackages } from "@/lib/data/freeze";
 import { FrozenPackagesTable } from "./frozen-packages-table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, RotateCcw, Loader2, Snowflake } from "lucide-react";
+import { Search, RotateCcw, Snowflake } from "lucide-react";
 import { useBranchContext } from "@/lib/hooks/use-branch-context";
 
 export default function FrozenPackagesContainer({
@@ -86,10 +87,7 @@ export default function FrozenPackagesContainer({
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground border rounded-lg bg-card">
-          <Loader2 className="h-8 w-8 animate-spin mb-2 text-sky-500" />
-          <p className="text-sm">Loading frozen packages...</p>
-        </div>
+        <SkeletonTable columns={6} rows={8} showSearch={false} showActions={false} showPagination={false} />
       ) : (
         <>
           <div data-walkthrough="frozen-packages-table">

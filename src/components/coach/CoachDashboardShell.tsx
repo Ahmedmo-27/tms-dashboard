@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import type { RootState } from "@/lib/store/store";
@@ -12,7 +12,6 @@ import {
   markAllNotificationsRead,
 } from "@/lib/store/features/coachSlice";
 import { useCoachApi } from "@/hooks/useCoachApi";
-import { Socket } from "socket.io-client";
 import { createTmsSocket } from "@/lib/socket";
 import {
   getCoachNotifications,
@@ -177,7 +176,7 @@ export function CoachDashboardShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!coachId) return;
 
-    const socket: Socket = createTmsSocket(token);
+    const socket = createTmsSocket(token);
 
     socket.on("connect", () => {
       socket.emit("coach:joinRoom", coachId);

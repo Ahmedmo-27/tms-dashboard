@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  PaymentSelectorDialog,
+  AddWalkIn,
+  EditScanRow,
+} from "@/components/ui/dialogs/lazy";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -18,12 +23,9 @@ import { Clock, Users, UserCheck, X, AlertTriangle, CheckCircle2, Pencil } from 
 import { ScheduledClass } from "../schedule/columns";
 import { format } from "date-fns";
 import { CheckInsSelector } from "../dialogs/scans/check-in-selector";
-import { PaymentSelectorDialog } from "../dialogs/scans/payment-selector-dialog";
 import { BranchPill } from "../branch-pill";
 import { CopyAttendanceForSheetButton } from "./copy-attendance-for-sheet-button";
 import { ScanMemberLink } from "./scan-member-link";
-import { AddWalkIn } from "../dialogs/scans/add-walk-in";
-import { EditScanRow } from "../dialogs/scans/edit-scan-row";
 import { removeFailedScan, updateNonUserBookingPhone, updateNonUserBookingName } from "@/lib/data/bookings";
 import { deleteScanRow } from "@/lib/data/scan-rows";
 import { Input } from "@/components/ui/input";

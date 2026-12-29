@@ -28,7 +28,7 @@ async function loadPage({
   let targetPackageName = "";
 
   try {
-    const packages = await getPackages();
+    const packages = await getPackages(undefined, true);
     const pkg = packages.find((p) => p._id === id);
     if (pkg) {
       targetPackageName = pkg.name;

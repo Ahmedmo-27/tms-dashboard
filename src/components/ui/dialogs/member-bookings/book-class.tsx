@@ -45,6 +45,8 @@ interface ActionState {
 }
 
 interface BookClassProps {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   scheduledClasses: ScheduledClass[];
   uid: string;
   member: Member;
@@ -55,6 +57,7 @@ interface BookClassProps {
 }
 
 export default function BookClass({
+  defaultOpen = false,
   scheduledClasses,
   uid,
   member,
@@ -67,7 +70,7 @@ export default function BookClass({
   const canOverrideTime = canOverrideBookingTimeRestrictions(
     user?.role as string | undefined
   );
-  const [internalOpen, setInternalOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
   const [cls, setCls] = useState<ScheduledClass | null>(null);

@@ -51,6 +51,8 @@ interface OpenGymDropInDialogProps {
   uid?: string;
   memberName?: string;
   triggerLabel?: string;
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   triggerVariant?: "default" | "outline" | "ghost";
   triggerClassName?: string;
   hideTrigger?: boolean;
@@ -59,6 +61,7 @@ interface OpenGymDropInDialogProps {
 }
 
 export function OpenGymDropInDialog({
+  defaultOpen = false,
   uid: presetUid,
   memberName: presetMemberName,
   triggerLabel = "Open gym drop-in",
@@ -75,7 +78,7 @@ export function OpenGymDropInDialog({
     hasLocationId,
     resetModalBranch,
   } = useManagementBranchSelection();
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : uncontrolledOpen;
   const [tab, setTab] = useState<"member" | "guest">("member");

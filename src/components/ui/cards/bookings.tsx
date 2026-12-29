@@ -1,4 +1,8 @@
 "use client";
+import {
+  BookClassButton,
+  PtDropInButton,
+} from "@/components/ui/dialogs/lazy";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Booking } from "../members/columns";
 import {
@@ -15,9 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, MoreHorizontal } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ScheduledClass } from "../schedule/columns";
-import BookClass from "../dialogs/member-bookings/book-class";
 import BookDropIn from "../dialogs/member-bookings/book-drop-in";
-import { PtDropInDialog } from "../dialogs/pt/pt-drop-in-dialog";
 import { MobileBookingCard } from "./mobile-booking-card";
 import { Member } from "../members/columns";
 import { Package } from "../packages/columns";
@@ -67,14 +69,14 @@ export default function Bookings({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-lg sm:text-xl font-semibold">Bookings</h3>
           <div className="flex gap-2">
-            <BookClass
+            <BookClassButton
               uid={uid}
               scheduledClasses={scheduledClasses}
               member={member}
               catalogPackages={catalogPackages}
             />
             <BookDropIn uid={uid} memberName={memberName} />
-            <PtDropInDialog uid={uid} memberName={memberName} triggerLabel="PT drop-in" />
+            <PtDropInButton uid={uid} memberName={memberName} triggerLabel="PT drop-in" />
           </div>
         </div>
       </CardHeader>

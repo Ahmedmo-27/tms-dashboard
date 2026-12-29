@@ -1,4 +1,5 @@
 "use client";
+import { ScheduleClassTrigger } from "@/components/ui/dialogs/triggers";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,7 +35,7 @@ import { MultiSelect } from "../../multiselect";
 import { useAppSelector } from "@/lib/hooks";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus, Clock, Check, ChevronsUpDown } from "lucide-react";
+import { Clock, Check, ChevronsUpDown } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import {
@@ -61,6 +62,7 @@ interface ActionState {
 }
 
 export function ScheduleClass({
+  defaultOpen = false,
   classIdsMap,
   classDurationMap,
   classCategoryMap,
@@ -69,6 +71,8 @@ export function ScheduleClass({
   locations = [],
   defaultLocationId = "",
 }: {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   classIdsMap: Map<string, string>;
   classDurationMap?: Map<string, number>;
   classCategoryMap?: Map<string, string>;
@@ -91,7 +95,7 @@ export function ScheduleClass({
     },
   };
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [selectedClass, setSelectedClass] = useState("");
   const [classPopoverOpen, setClassPopoverOpen] = useState(false);
   const [classSearch, setClassSearch] = useState("");
@@ -228,20 +232,13 @@ export function ScheduleClass({
   return (
     
     <div>
-      <Button
+      <ScheduleClassTrigger
+        date={date}
         onClick={() => {
           setSelectedLocationId(defaultLocationId);
           setIsOpen(true);
         }}
-        disabled={
-          !date || date.setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0)
-        }
-        className="w-full sm:w-auto"
-      >
-        <Plus className="mr-2 h-4 w-4" />
-        <span className="hidden sm:inline">Schedule Class</span>
-        <span className="sm:hidden">Schedule</span>
-      </Button>
+      />
       <Dialog
         open={isOpen}
         onOpenChange={(open) => {

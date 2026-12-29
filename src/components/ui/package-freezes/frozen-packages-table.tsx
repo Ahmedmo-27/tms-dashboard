@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { format, differenceInDays, isAfter } from "date-fns";
 import { UnfreezePackageDialog } from "../dialogs/freeze/unfreeze-package-dialog";
 import { Snowflake, Calendar, User, Phone, MapPin, Clock, ExternalLink } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { Button } from "@/components/ui/button";
 
 export function FrozenPackagesTable({

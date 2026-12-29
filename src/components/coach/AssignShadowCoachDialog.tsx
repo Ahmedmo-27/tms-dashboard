@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSkeleton } from "@/components/ui/loading/content-skeletons";
 import { useEffect, useState } from "react";
 import {
   Dialog,
@@ -257,10 +258,7 @@ export function AssignShadowCoachDialog({
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-6 text-muted-foreground text-xs gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              Loading shadow coaches...
-            </div>
+            <ListSkeleton rows={3} label="Loading shadow coaches" />
           ) : (
             <div className="max-h-64 space-y-1.5 overflow-y-auto">
               {rows.length === 0 && (

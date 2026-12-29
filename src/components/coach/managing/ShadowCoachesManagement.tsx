@@ -1,5 +1,6 @@
 "use client";
 
+import { ChecklistSkeleton, ListSkeleton } from "@/components/ui/loading/content-skeletons";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useCoachApi } from "@/hooks/useCoachApi";
 import {
@@ -453,10 +454,7 @@ export function ShadowCoachesManagement() {
 
         <CardContent>
           {loading ? (
-            <div className="py-16 text-center text-muted-foreground flex flex-col items-center justify-center gap-3">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="text-sm">Loading shadow coaches...</p>
-            </div>
+            <ListSkeleton label="Loading shadow coaches" />
           ) : filteredCandidates.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground flex flex-col items-center justify-center gap-2">
               <GraduationCap className="h-10 w-10 text-muted-foreground/40 stroke-1" />
@@ -700,10 +698,7 @@ export function ShadowCoachesManagement() {
           </DialogHeader>
 
           {detailLoading ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-2">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">Loading curriculum checklist...</p>
-            </div>
+            <ChecklistSkeleton rows={6} label="Loading curriculum checklist" />
           ) : candidateDetail ? (
             <div className="flex-1 overflow-hidden flex flex-col space-y-4">
               {/* Overall Progress Summary */}

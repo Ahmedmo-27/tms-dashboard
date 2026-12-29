@@ -1,11 +1,15 @@
+import { cachedReference } from "@/lib/data/reference-cache";
 import { tms } from "@/lib/tms-api";
 import { Class } from "@/components/ui/classes/columns";
 
-export const getClasses = async (locationId?: string) => {
+export const getClasses = async (locationId?: string, fresh = false) => {
   try {
     const params = locationId ? { locationId } : undefined;
-    const response = await tms.get("/admin/class", { params });
-    return response.data.data;
+    return await cachedReference(
+      `classes|${locationId ?? ""}`,
+      async () => (await tms.get("/admin/class", { params })).data.data,
+      fresh
+    );
   } catch (error) {
     console.error(error);
     throw error;

@@ -1,5 +1,8 @@
 "use client";
 
+import {
+  AddToWaitlistDialog,
+} from "@/components/ui/dialogs/lazy";
 import { refreshPageData } from "@/lib/page-refresh";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +28,6 @@ import {
 } from "@/lib/data/bookings";
 import { toast } from "react-hot-toast";
 import { whatsAppHref } from "@/lib/utils/phone";
-import { AddToWaitlistDialog } from "../dialogs/schedule/add-to-waitlist-dialog";
 
 function WaitlistCountdown({ expiresAt }: { expiresAt?: string }) {
   const [timeLeft, setTimeLeft] = useState<string>("");

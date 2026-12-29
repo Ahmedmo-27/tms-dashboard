@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { format, isToday, isYesterday } from "date-fns";
+import { TableRowsSkeleton } from "@/components/ui/loading/table-rows-skeleton";
+import { startVisibleInterval } from "@/lib/utils/visible-interval";
 import { tms } from "@/lib/tms-api";
 import { 
   CheckCircle2, 
@@ -133,13 +135,12 @@ export function MailingSent() {
     }
   };
 
+  // Background refreshes keep the page, search and filters on screen.
+  const refresh = useRef<() => void>(() => {});
   useEffect(() => {
-    fetchLogs(false, 1);
-    const interval = setInterval(() => {
-      fetchLogs(true, page);
-    }, 15000);
-    return () => clearInterval(interval);
-  }, [page]);
+    refresh.current = () => fetchLogs(true, page);
+  });
+  useEffect(() => startVisibleInterval(() => refresh.current(), 15000), []);
 
   useEffect(() => {
     setPage(1);
@@ -336,13 +337,7 @@ export function MailingSent() {
                 </TableHeader>
                 <TableBody>
                   {isLoading ? (
-                    Array.from({ length: 5 }).map((_, i) => (
-                      <TableRow key={i}>
-                        <TableCell colSpan={5} className="h-16 text-center text-muted-foreground animate-pulse text-xs">
-                          Loading dispatch history...
-                        </TableCell>
-                      </TableRow>
-                    ))
+                    <TableRowsSkeleton rows={5} columns={5} label="Loading sent messages" />
                   ) : filteredLogs.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} className="h-64 text-center">

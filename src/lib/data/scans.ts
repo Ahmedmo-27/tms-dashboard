@@ -36,6 +36,7 @@ export const getDailyAttendance = async (date: Date | string, locationId?: strin
   try {
     const params: Record<string, string> = {
       date: toCairoDateString(date),
+      view: "slim",
     };
     if (locationId) params.locationId = locationId;
     const response = await tms.get("/admin/daily-attendance", { params });
@@ -68,4 +69,20 @@ export async function fetchScansMonitorData(
       : { pt: [], openGym: [] };
 
   return { scans, dailyAttendance };
+}
+
+/** One class of the day with its scans, or null when it is not on that day. */
+export async function fetchClassScans(
+  scid: string,
+  classDate: Date | string,
+  locationId?: string
+): Promise<ClassContainerProps | null> {
+  const classes = await getScheduledClasses(locationId, classDate, scid);
+  return parseScans(classes, classDate).find((row) => row.classData._id === scid) ?? null;
+}
+
+/** The day's personal training and open gym check-ins. */
+export async function fetchDayCheckIns(date: Date | string, locationId?: string) {
+  const raw = await getDailyAttendance(date, locationId);
+  return raw && raw.length > 0 ? parseDailyAttendance(raw) : { pt: [], openGym: [] };
 }

@@ -1,19 +1,10 @@
 "use client";
 
+import { EditScanTrigger } from "@/components/ui/dialogs/triggers";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import {
-  AlertTriangle,
-  CalendarIcon,
-  Check,
-  CheckCircle2,
-  ChevronsUpDown,
-  Clock,
-  Loader2,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, CalendarIcon, Check, CheckCircle2, ChevronsUpDown, Clock, Loader2, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -66,15 +57,18 @@ import type { Package } from "@/components/ui/packages/columns";
 import type { Coach } from "@/components/ui/coaches/columns";
 
 export function EditScanRow({
+  defaultOpen = false,
   scan,
   onSaved,
   availableClasses,
 }: {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   scan: ClassScan;
   onSaved?: () => void;
   availableClasses?: ScheduledClass[];
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [saving, setSaving] = useState(false);
   const [loadingInitial, setLoadingInitial] = useState(false);
 
@@ -505,15 +499,7 @@ export function EditScanRow({
       }}
     >
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="h-6 w-6 text-muted-foreground hover:text-foreground"
-          aria-label="Edit check-in"
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </Button>
+        <EditScanTrigger />
       </DialogTrigger>
 
       <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-x-hidden overflow-y-auto w-full">

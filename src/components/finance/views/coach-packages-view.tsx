@@ -33,7 +33,7 @@ import { formatDateTime, formatMoney, formatNumber } from "../format";
 import { segmentLabel } from "../labels";
 import { StatGrid, StatTile } from "../stat-tile";
 import { useFinanceData, useFinanceFilters, useFinanceHref } from "../use-finance-data";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 
 type EntryFilter = "all" | "packages" | "pt" | "dropins";
 

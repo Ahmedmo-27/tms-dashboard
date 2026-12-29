@@ -1,22 +1,26 @@
 "use client";
 import {
+  AddGuestPackage,
+  OpenGymDropInDialog,
+  OpenGymSubscribeDialog,
+  PtDropInButton,
+  OpenGymDropInButton,
+  PtPricingButton,
+} from "@/components/ui/dialogs/lazy";
+import {
   ClassContainer,
   ClassContainerProps,
   ClassScan,
 } from "./class-container";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatDate, isToday, isPast, startOfDay } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { PaymentDatePicker } from "../payments/date-picker";
 import { AttendanceContainer } from "./attendance-container";
-import AddGuestPackage from "../dialogs/package/add-guest-package";
-import { OpenGymDropInDialog } from "../dialogs/open-gym/open-gym-drop-in-dialog";
-import { PtDropInDialog } from "../dialogs/pt/pt-drop-in-dialog";
-import { PtPricingDialog } from "../dialogs/pt/pt-pricing-dialog";
-import { OpenGymSubscribeDialog } from "../dialogs/open-gym/open-gym-subscribe-dialog";
-import { fetchScansMonitorData } from "@/lib/data/scans";
+import { fetchClassScans, fetchDayCheckIns, fetchScansMonitorData } from "@/lib/data/scans";
+import { refreshPageData } from "@/lib/page-refresh";
 import {
   mapOpenGymMethodToSheetLabel,
   mapPtMethodToSheetLabel,
@@ -27,9 +31,10 @@ import {
   createTmsSocket,
   formatFailedScanToast,
   type FailedScanPayload,
+  type ScanEventScope,
 } from "@/lib/socket";
 import { useBranchContext } from "@/lib/hooks/use-branch-context";
-import { useCoalescedRefresh } from "@/lib/hooks/use-coalesced-refresh";
+import { useScanRefresh, type ScanChanges } from "@/lib/hooks/use-scan-refresh";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -38,7 +43,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, ScanBarcode } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 
 function parseDateParam(value: string | null | undefined): Date {
   if (!value) return new Date();
@@ -78,7 +83,7 @@ export function ScanContainer({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isViewingAllBranches } = useBranchContext();
+  const { isViewingAllBranches, effectiveLocationId } = useBranchContext();
 
   const [scans, setScans] = useState(initialScans);
   const [dailyAttendance, setDailyAttendance] = useState(initialDailyAttendance);
@@ -134,27 +139,69 @@ export function ScanContainer({
       "",
       `/dashboard/scans-monitor?${params.toString()}`
     );
-    fetchAll(date);
+    // The page reloads itself when the address changes.
   };
 
-  // Every scan in any branch emits an event, so at class start they arrive in
-  // bursts; run one reload at a time plus one catch-up instead of one each.
-  const refreshFromSocket = useCoalescedRefresh(
-    useCallback(() => fetchAll(selectedDate, true), [fetchAll, selectedDate])
+  const latest = useRef({ scans, selectedDate });
+  useEffect(() => {
+    latest.current = { scans, selectedDate };
+  }, [scans, selectedDate]);
+
+  const reloadChanges = useCallback(
+    async ({ all, checkIns, scids }: ScanChanges) => {
+      const date = selectedDate;
+      if (all) return fetchAll(date, true);
+      try {
+        const [day, ...classes] = await Promise.all([
+          checkIns ? fetchDayCheckIns(date, locationId) : null,
+          ...scids.map((scid) => fetchClassScans(scid, date, locationId)),
+        ]);
+        // The user moved to another day meanwhile; that day has its own data.
+        if (latest.current.selectedDate !== date) return;
+        if (day) setDailyAttendance(day);
+        const updated = new Map(
+          classes.flatMap((row) => (row?.classData._id ? [[row.classData._id, row] as const] : []))
+        );
+        const shown = new Set(latest.current.scans.map((row) => row.classData._id));
+        // A class added since the page loaded: only a full reload can place it.
+        if ([...updated.keys()].some((id) => !shown.has(id))) return fetchAll(date, true);
+        if (updated.size > 0) {
+          setScans((rows) => rows.map((row) => updated.get(row.classData._id ?? "") ?? row));
+        }
+      } catch {
+        await fetchAll(date, true);
+      }
+    },
+    [fetchAll, selectedDate, locationId]
+  );
+
+  // Every scan in any branch emits an event, and at class start they come in bursts.
+  const refreshFromSocket = useScanRefresh(
+    reloadChanges,
+    isViewingAllBranches ? undefined : effectiveLocationId
   );
 
   useEffect(() => {
     const socket = createTmsSocket();
 
-    const handleRefresh = () => refreshFromSocket();
+    const handleRefresh = (event?: ScanEventScope) => refreshFromSocket(event);
+    let wasDisconnected = false;
 
     const handleFailedScan = (payload: FailedScanPayload) => {
       toast.error(formatFailedScanToast(payload), failedScanToastStyle);
-      handleRefresh();
+      handleRefresh(payload);
     };
 
-    const handleConnect = () => setSocketConnected(true);
-    const handleDisconnect = () => setSocketConnected(false);
+    const handleConnect = () => {
+      setSocketConnected(true);
+      // Scans during an outage sent no event to this tab.
+      if (wasDisconnected) refreshFromSocket();
+      wasDisconnected = false;
+    };
+    const handleDisconnect = () => {
+      wasDisconnected = true;
+      setSocketConnected(false);
+    };
 
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
@@ -175,7 +222,7 @@ export function ScanContainer({
       socket.disconnect();
       setSocketConnected(false);
     };
-  }, [selectedDate, fetchAll, refreshFromSocket]);
+  }, [refreshFromSocket]);
 
   const viewingToday = isToday(selectedDate);
   const viewingPast = isPast(startOfDay(selectedDate)) && !viewingToday;
@@ -362,19 +409,19 @@ export function ScanContainer({
             availableClasses={allDayClasses}
             showBranch={isViewingAllBranches}
             sheetCopy={{ mapMethod: mapPtMethodToSheetLabel }}
-            onRefresh={() => fetchAll(selectedDate, true)}
+            onRefresh={refreshPageData}
             headerActions={
               <div className="flex items-center gap-1.5">
-                <PtPricingDialog
+                <PtPricingButton
                   triggerLabel="Pricing"
                   variant="outline"
                   size="sm"
                   triggerClassName="min-h-[36px] text-xs px-2.5"
                 />
-                <PtDropInDialog
+                <PtDropInButton
                   triggerLabel="Add drop-in"
                   triggerClassName="min-h-[36px]"
-                  onSuccess={() => fetchAll(selectedDate, true)}
+                  onSuccess={refreshPageData}
                 />
               </div>
             }
@@ -387,9 +434,9 @@ export function ScanContainer({
             availableClasses={allDayClasses}
             showBranch={isViewingAllBranches}
             sheetCopy={{ mapMethod: mapOpenGymMethodToSheetLabel }}
-            onRefresh={() => fetchAll(selectedDate, true)}
+            onRefresh={refreshPageData}
             headerActions={
-              <OpenGymDropInDialog
+              <OpenGymDropInButton
                 triggerLabel="Add drop-in"
                 triggerClassName="min-h-[36px]"
               />
@@ -426,7 +473,7 @@ export function ScanContainer({
               classScans={scan.classScans}
               availableClasses={allDayClasses}
               showBranch={isViewingAllBranches}
-              onRefresh={() => fetchAll(selectedDate, true)}
+              onRefresh={refreshPageData}
             />
           ))}
         </div>

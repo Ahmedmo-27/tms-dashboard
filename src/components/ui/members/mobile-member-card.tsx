@@ -1,3 +1,6 @@
+import {
+  EditMemberDialog,
+} from "@/components/ui/dialogs/lazy";
 import { useState } from "react";
 import { Card, CardContent } from "../card";
 import { Avatar, AvatarFallback } from "../avatar";
@@ -13,9 +16,8 @@ import {
 } from "../dropdown-menu";
 import { Phone, Mail, Package, MoreHorizontal, User, CreditCard, HandCoins } from "lucide-react";
 import { Member } from "./columns";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { useRouter } from "next/navigation";
-import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
 import { MemberNotesButton } from "@/components/ui/members/member-notes-button";
 
 interface MobileMemberCardProps {

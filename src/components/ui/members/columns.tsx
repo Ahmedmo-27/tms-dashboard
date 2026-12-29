@@ -1,3 +1,6 @@
+import {
+  EditMemberDialog,
+} from "@/components/ui/dialogs/lazy";
 import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { Button } from "../button";
@@ -10,9 +13,8 @@ import {
   DropdownMenuTrigger,
 } from "../dropdown-menu";
 import { MoreHorizontal } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { format } from "date-fns";
-import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
 import { MemberNotesButton } from "@/components/ui/members/member-notes-button";
 
 export type AdjustmentRecord = {

@@ -5,6 +5,7 @@ import React from "react";
 import { getClasses } from "@/lib/data/class";
 import { SchedulePage } from "./schedulePage";
 import { getScheduledClasses } from "@/lib/data/schedule";
+import { schedulePreloadKey, takePreloaded } from "@/lib/data/preload-store";
 import { Class } from "@/components/ui/classes/columns";
 import { NetworkError, NotFoundError, UnauthorizedError } from "@/core/api-error";
 import { getCoaches } from "@/lib/data/coaches";
@@ -29,7 +30,10 @@ async function loadPage({
 
     const [scheduledClasses, classes, coaches, locationDocs, catalogPackages] =
       await Promise.all([
-        getScheduledClasses(locationId, dateParam).catch((e) => {
+        (locationId
+          ? getScheduledClasses(locationId, dateParam)
+          : takePreloaded(schedulePreloadKey(dateParam), () => getScheduledClasses(undefined, dateParam))
+        ).catch((e) => {
           if (e instanceof NotFoundError) return [];
           throw e;
         }),

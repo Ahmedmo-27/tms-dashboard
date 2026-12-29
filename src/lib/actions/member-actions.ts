@@ -283,6 +283,7 @@ export const unsubscribePackageAction = async (
       pkgId,
       pkgStartDate
     );
+    revalidatePath(`/dashboard/our-members/${uid}`);
 
     return {
       success: true,

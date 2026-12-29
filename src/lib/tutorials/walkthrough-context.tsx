@@ -10,16 +10,21 @@ import React, {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  findTutorialScenario,
-  TutorialScenario,
-} from "./tutorial-data";
-import {
-  walkthroughScenarios,
-  WalkthroughStep,
-} from "./walkthrough-steps";
+import type { TutorialScenario } from "./tutorial-data";
+import type { WalkthroughStep } from "./walkthrough-steps";
 import { useAppSelector } from "@/lib/hooks";
 import toast from "react-hot-toast";
+
+/** The tutorial texts are large, so they load when a tutorial starts. */
+async function loadTutorials() {
+  const [{ findTutorialScenario }, { walkthroughScenarios }] = await Promise.all([
+    import("./tutorial-data"),
+    import("./walkthrough-steps"),
+  ]);
+  return { findTutorialScenario, walkthroughScenarios };
+}
+
+type Tutorials = Awaited<ReturnType<typeof loadTutorials>>;
 
 interface WalkthroughContextValue {
   isActive: boolean;
@@ -55,6 +60,7 @@ export function WalkthroughProvider({
   const router = useRouter();
   const pathname = usePathname();
 
+  const [tutorials, setTutorials] = useState<Tutorials | null>(null);
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
@@ -68,8 +74,8 @@ export function WalkthroughProvider({
   const hasPtSessions = coachState.hasPtSessions;
 
   const activeScenario = useMemo(() => {
-    if (!activeScenarioId) return null;
-    const scenario = findTutorialScenario(activeScenarioId);
+    if (!activeScenarioId || !tutorials) return null;
+    const scenario = tutorials.findTutorialScenario(activeScenarioId);
     if (!scenario) return null;
 
     if (isCoach && !hasPtSessions) {
@@ -87,16 +93,16 @@ export function WalkthroughProvider({
       };
     }
     return scenario;
-  }, [activeScenarioId, isCoach, hasPtSessions]);
+  }, [activeScenarioId, tutorials, isCoach, hasPtSessions]);
 
   const steps = useMemo<WalkthroughStep[]>(() => {
-    if (!activeScenarioId) return [];
-    const allSteps = walkthroughScenarios[activeScenarioId] ?? [];
+    if (!activeScenarioId || !tutorials) return [];
+    const allSteps = tutorials.walkthroughScenarios[activeScenarioId] ?? [];
     if (isCoach && !hasPtSessions) {
       return allSteps.filter((s) => !s.requiresPt);
     }
     return allSteps;
-  }, [activeScenarioId, isCoach, hasPtSessions]);
+  }, [activeScenarioId, tutorials, isCoach, hasPtSessions]);
 
   const currentStep = useMemo<WalkthroughStep | null>(() => {
     if (!activeScenarioId || stepIndex < 0 || stepIndex >= steps.length) {
@@ -212,8 +218,16 @@ export function WalkthroughProvider({
   }, [isActive, currentStep, pathname, router, updateRect]);
 
   const startTutorial = useCallback(
-    (scenarioId: string) => {
-      const scenario = findTutorialScenario(scenarioId);
+    async (scenarioId: string) => {
+      let library: Tutorials;
+      try {
+        library = await loadTutorials();
+      } catch {
+        toast.error("The tutorial could not be loaded. Check your connection and try again.");
+        return;
+      }
+      setTutorials(library);
+      const scenario = library.findTutorialScenario(scenarioId);
       if (!scenario) return;
 
       if (isCoach && !hasPtSessions && (scenario.requiresPt || scenario.badge === "Personal Training")) {
@@ -221,7 +235,7 @@ export function WalkthroughProvider({
         return;
       }
 
-      const allSteps = walkthroughScenarios[scenarioId] ?? [];
+      const allSteps = library.walkthroughScenarios[scenarioId] ?? [];
       const scenarioSteps = isCoach && !hasPtSessions
         ? allSteps.filter((s) => !s.requiresPt)
         : allSteps;

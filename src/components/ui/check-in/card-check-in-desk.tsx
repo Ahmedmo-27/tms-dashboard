@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { startVisibleInterval } from "@/lib/utils/visible-interval";
 import { createTmsSocket } from "@/lib/socket";
 import type { Location } from "@/lib/data/locations";
 import {
@@ -175,8 +176,7 @@ export function CardCheckInDesk({ branches }: { branches: Location[] }) {
     setEntries([]);
     if (!locationId) return;
     void loadEntries();
-    const interval = setInterval(() => void loadEntries(), ENTRIES_POLL_MS);
-    return () => clearInterval(interval);
+    return startVisibleInterval(() => void loadEntries(), ENTRIES_POLL_MS);
   }, [locationId, loadEntries]);
 
   useEffect(() => {

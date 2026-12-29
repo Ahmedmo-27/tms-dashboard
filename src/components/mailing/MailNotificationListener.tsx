@@ -56,7 +56,7 @@ export function MailNotificationListener() {
       });
 
     // Fetch initial recent notifications
-    tms.get("/admin/mail/inbox", { params: { limit: 15 } })
+    tms.get("/admin/mail/inbox", { params: { limit: 15, view: "list" } })
       .then((res) => {
         if (!mounted) return;
         const data = res.data?.data || res.data;

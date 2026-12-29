@@ -1,4 +1,5 @@
 "use client";
+import { RegisterMemberTrigger } from "@/components/ui/dialogs/triggers";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Copy, Plus } from "lucide-react";
+import { Copy } from "lucide-react";
 import { ApiError } from "@/core/api-error";
 import { toast } from "react-hot-toast";
 import { registerUser } from "@/lib/actions/auth-actions";
@@ -35,7 +36,12 @@ interface ActionState {
   };
 }
 
-export function RegisterMember() {
+export function RegisterMember({
+  defaultOpen = false,
+}: {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
+}) {
   const initialState: ActionState = {
     success: false,
     errors: null,
@@ -50,7 +56,7 @@ export function RegisterMember() {
 
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isLoading, setIsLoading] = useState(false);
   const [generatedPassword, setGeneratedPassword] = useState("");
   const [name, setName] = useState("");
@@ -136,11 +142,7 @@ The Mind Space Team 💫`;
         </div>
       )}
 
-      <Button onClick={() => setIsOpen(true)} className="w-full md:w-auto min-h-[40px]">
-        <Plus className="mr-2 h-4 w-4" />
-        <span className="hidden sm:inline">Add Member</span>
-        <span className="sm:hidden">Add</span>
-      </Button>
+      <RegisterMemberTrigger onClick={() => setIsOpen(true)} />
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="z-50 w-[95vw] max-w-md sm:max-w-lg">

@@ -1,9 +1,13 @@
+import { cachedReference } from "@/lib/data/reference-cache";
 import { tms } from "@/lib/tms-api";
 
-export const getCoaches = async () => {
+export const getCoaches = async (fresh = false) => {
   try {
-    const response = await tms.get("/admin/coaches");
-    return response.data.data;
+    return await cachedReference(
+      "coaches",
+      async () => (await tms.get("/admin/coaches")).data.data,
+      fresh
+    );
   } catch (error) {
     throw error;
   }

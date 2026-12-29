@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { format, isToday, isYesterday } from "date-fns";
 import { tms } from "@/lib/tms-api";
 import { 
@@ -30,6 +30,9 @@ import {
 } from "@/lib/store/features/mailSlice";
 import { createTmsSocket } from "@/lib/socket";
 import { getClientToken } from "@/lib/client-token";
+import { startVisibleInterval } from "@/lib/utils/visible-interval";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TableRowsSkeleton } from "@/components/ui/loading/table-rows-skeleton";
 
 // UI Components
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,8 +58,11 @@ export type ReceivedEmail = {
   to?: string;
   recipientEmail?: string;
   subject: string;
-  text: string;
-  html: string;
+  /** Short preview; the list does not carry the bodies. */
+  snippet?: string;
+  /** Loaded when the message is opened. */
+  text?: string;
+  html?: string;
   date: string;
   isRead: boolean;
 };
@@ -127,6 +133,8 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
   const [search, setSearch] = useState("");
   const [filterTab, setFilterTab] = useState<"all" | "unread">("all");
   const [selectedEmail, setSelectedEmail] = useState<ReceivedEmail | null>(null);
+  /** The message whose body failed to load. */
+  const [bodyErrorId, setBodyErrorId] = useState<string | null>(null);
   const [mailboxEmail, setMailboxEmail] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -144,17 +152,24 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
     }
   };
 
+  const mailbox = useRef<string | null>(null);
+  const latestRequest = useRef(0);
   const fetchEmails = async (silent = false, customPage = page) => {
+    const request = ++latestRequest.current;
+    const isCurrent = () => request === latestRequest.current;
     if (!silent) setIsLoading(true);
     try {
       const params: any = {
         page: customPage,
         limit: pageSize,
+        view: "list",
       };
       if (search.trim()) params.search = search.trim();
       if (filterTab === "unread") params.status = "unread";
 
       const response = await tms.get("/admin/mail/inbox", { params });
+      // A newer request (typing in search, another page) replaces this one.
+      if (!isCurrent()) return;
       const data = response.data?.data || response.data;
       if (Array.isArray(data)) {
         setEmails(data);
@@ -165,60 +180,63 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
       }
     } catch (error) {
       console.error("Failed to fetch inbox", error);
-      if (!silent) setEmails([]);
+      if (!silent && isCurrent()) setEmails([]);
     } finally {
-      if (!silent) setIsLoading(false);
+      if (isCurrent()) setIsLoading(false);
     }
   };
 
+  // Background refreshes use the page, search and filter on screen right now.
+  const latestRefresh = useRef<() => void>(() => {});
   useEffect(() => {
-    fetchEmails(false, 1);
+    latestRefresh.current = () => {
+      fetchEmails(true, page);
+      fetchUnreadCount();
+    };
+  });
+
+  useEffect(() => {
     fetchUnreadCount();
     tms.get("/admin/mail/profile")
       .then((res) => {
         const data = res.data?.data || res.data;
-        if (data?.email) setMailboxEmail(data.email);
+        if (data?.email) {
+          mailbox.current = data.email;
+          setMailboxEmail(data.email);
+        }
       })
       .catch(() => {});
 
     // Silent live refresh every 15 seconds
-    const pollInterval = setInterval(() => {
-      fetchEmails(true, page);
-      fetchUnreadCount();
+    const stopPolling = startVisibleInterval(() => {
+      latestRefresh.current();
     }, 15000);
 
     // Background IMAP sync check every 40 seconds. `auto` lets the API skip the
     // mailbox download when it synced moments ago (every open inbox asks).
-    const syncInterval = setInterval(() => {
+    const stopSyncing = startVisibleInterval(() => {
       if (readOnly) return;
-      tms.post("/admin/mail/sync", { page, limit: pageSize, auto: true })
-        .then((res) => {
-          const data = res.data?.data || res.data;
-          if (Array.isArray(data)) {
-            setEmails(data);
-            setTotalCount(data.length);
-          } else if (data && typeof data === "object" && Array.isArray(data.emails)) {
-            setEmails(data.emails);
-            setTotalCount(typeof data.total === "number" ? data.total : data.emails.length);
-          }
-          fetchUnreadCount();
-        })
+      tms.post("/admin/mail/sync", { auto: true, view: "list" })
+        .then(() => latestRefresh.current())
         .catch(() => {});
     }, 40000);
 
     // Socket live listener to prepend incoming emails immediately
-    let socket: any = null;
+    let socket: ReturnType<typeof createTmsSocket> | null = null;
+    let closed = false;
     getClientToken().then((token) => {
-      socket = createTmsSocket(token);
-      socket.on("connect", () => {
-        socket.emit("mail:joinRoom", { token });
+      if (closed) return;
+      const connection = createTmsSocket(token);
+      socket = connection;
+      connection.on("connect", () => {
+        connection.emit("mail:joinRoom", { token });
       });
-      socket.on("mail:newEmail", (payload: any) => {
+      connection.on("mail:newEmail", (payload: any) => {
         const emailId = payload.id || payload._id;
         if (!emailId) return;
 
-        if (mailboxEmail) {
-          const myMail = mailboxEmail.toLowerCase();
+        if (mailbox.current) {
+          const myMail = mailbox.current.toLowerCase();
           const toStr = (payload.to || "").toLowerCase();
           const recStr = (payload.recipientEmail || "").toLowerCase();
           if (recStr !== myMail && !toStr.includes(myMail)) {
@@ -227,24 +245,43 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
         }
 
         setUnreadTotal((prev) => prev + 1);
-        fetchEmails(true, 1);
+        latestRefresh.current();
       });
     });
 
     return () => {
-      clearInterval(pollInterval);
-      clearInterval(syncInterval);
+      closed = true;
+      stopPolling();
+      stopSyncing();
       if (socket) socket.disconnect();
     };
-  }, [page, mailboxEmail, readOnly]);
+  }, [readOnly]);
 
+  // The first load, and again for each search or filter once typing pauses.
   useEffect(() => {
-    setPage(1);
-    fetchEmails(false, 1);
+    const timer = setTimeout(() => {
+      setPage(1);
+      fetchEmails(false, 1);
+    }, search ? 300 : 0);
+    return () => clearTimeout(timer);
   }, [search, filterTab]);
+
+  const loadBody = async (email: ReceivedEmail) => {
+    if (email.html !== undefined || email.text !== undefined) return;
+    setBodyErrorId(null);
+    try {
+      const res = await tms.get(`/admin/mail/${email._id}`);
+      const { text = "", html = "" } = res.data?.data ?? {};
+      setSelectedEmail((open) => (open?._id === email._id ? { ...open, text, html } : open));
+    } catch (err) {
+      console.error("Failed to load email", err);
+      setBodyErrorId(email._id);
+    }
+  };
 
   const handleSelectEmail = async (email: ReceivedEmail) => {
     setSelectedEmail(email);
+    void loadBody(email);
     if (!readOnly && !email.isRead) {
       setEmails((prev) =>
         prev.map((e) => (e._id === email._id ? { ...e, isRead: true } : e))
@@ -317,15 +354,8 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
     }
     setIsSyncing(true);
     try {
-      const response = await tms.post("/admin/mail/sync", { page, limit: pageSize });
-      const data = response.data?.data || response.data;
-      if (Array.isArray(data)) {
-        setEmails(data);
-        setTotalCount(data.length);
-      } else if (data && typeof data === "object") {
-        setEmails(Array.isArray(data.emails) ? data.emails : []);
-        setTotalCount(typeof data.total === "number" ? data.total : (data.emails?.length || 0));
-      }
+      await tms.post("/admin/mail/sync", { view: "list" });
+      await fetchEmails(true, page);
       fetchUnreadCount();
       toast.success("Inbox refreshed from mail server!");
     } catch (error) {
@@ -343,17 +373,10 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
     setTimeout(() => setCopiedBody(false), 2000);
   };
 
-  const filteredEmails = (Array.isArray(emails) ? emails : []).filter((email) => {
-    const matchesSearch =
-      (email.subject || "").toLowerCase().includes(search.toLowerCase()) ||
-      (email.from || "").toLowerCase().includes(search.toLowerCase()) ||
-      (email.text || "").toLowerCase().includes(search.toLowerCase());
-
-    if (filterTab === "unread") {
-      return matchesSearch && !email.isRead;
-    }
-    return matchesSearch;
-  });
+  // The API searches, message bodies included. Only read state can change here.
+  const filteredEmails = (Array.isArray(emails) ? emails : []).filter(
+    (email) => filterTab !== "unread" || !email.isRead
+  );
 
   const unreadCount = (Array.isArray(emails) ? emails : []).filter((e) => !e.isRead).length;
   const pageCount = Math.ceil(totalCount / pageSize) || 1;
@@ -494,13 +517,7 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  Array.from({ length: 6 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={3} className="h-16 text-center text-muted-foreground animate-pulse text-xs">
-                        Fetching messages from mail server...
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  <TableRowsSkeleton rows={6} columns={3} label="Loading messages" />
                 ) : filteredEmails.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} className="h-64 text-center">
@@ -583,7 +600,7 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
                               {email.subject || "(No Subject)"}
                             </span>
                             <span className="text-xs text-muted-foreground truncate hidden md:inline">
-                              — {email.text ? email.text.replace(/\s+/g, " ").substring(0, 75) : "No preview text"}
+                              — {(email.snippet || email.text || "").replace(/\s+/g, " ").substring(0, 75) || "No preview text"}
                             </span>
                           </div>
                         </TableCell>
@@ -700,7 +717,23 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
 
               {/* Email Content Body */}
               <ScrollArea className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto bg-background">
-                {selectedEmail.html ? (
+                {selectedEmail.html === undefined && selectedEmail.text === undefined ? (
+                  bodyErrorId === selectedEmail._id ? (
+                    <div className="flex flex-col items-center gap-3 py-10 text-sm text-muted-foreground">
+                      <p>This message could not be loaded.</p>
+                      <Button variant="outline" size="sm" onClick={() => loadBody(selectedEmail)}>
+                        Try again
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3" role="status" aria-label="Loading message">
+                      <Skeleton className="h-4 w-11/12" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-4/5" />
+                      <Skeleton className="h-4 w-2/3" />
+                    </div>
+                  )
+                ) : selectedEmail.html ? (
                   <div
                     className="prose dark:prose-invert max-w-none text-xs sm:text-sm leading-relaxed overflow-x-auto break-words [&_table]:max-w-full [&_table]:overflow-x-auto [&_img]:max-w-full [&_img]:h-auto [&_pre]:overflow-x-auto [&_pre]:max-w-full"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEmail.html) }}
@@ -743,7 +776,8 @@ export function MailingInbox({ composeUrl = "/dashboard/mailing" }: MailingInbox
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleCopyBody(selectedEmail.text || selectedEmail.html)}
+                    disabled={selectedEmail.html === undefined && selectedEmail.text === undefined}
+                    onClick={() => handleCopyBody(selectedEmail.text || selectedEmail.html || "")}
                     className="gap-1 text-xs h-8 px-2 sm:px-3 shrink-0"
                     title="Copy message body"
                   >

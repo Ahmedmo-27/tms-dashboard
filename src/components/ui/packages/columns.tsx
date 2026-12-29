@@ -6,7 +6,7 @@ import { Edit, Eye, EyeClosed, LoaderIcon, Trash, Users } from "lucide-react";
 import { Button, buttonVariants } from "../button";
 import { Badge } from "../badge";
 import { changePackageVisibility } from "@/lib/data/package";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { useState } from "react";
 import { Class } from "../classes/columns";
 import { Coach } from "../coaches/columns";

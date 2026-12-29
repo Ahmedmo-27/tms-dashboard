@@ -57,6 +57,8 @@ const paymentMethods = [
 ];
 
 interface SubPackageProps {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   packages: Package[];
   uid: string;
   open?: boolean;
@@ -65,6 +67,7 @@ interface SubPackageProps {
 }
 
 export default function SubPackage({
+  defaultOpen = false,
   packages,
   uid,
   open: controlledOpen,
@@ -78,7 +81,7 @@ export default function SubPackage({
     hasLocationId,
     resetModalBranch,
   } = useManagementBranchSelection();
-  const [internalOpen, setInternalOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
   const [pkg, setPkg] = useState<Package | null>(null);

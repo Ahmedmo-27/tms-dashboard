@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSkeleton } from "@/components/ui/loading/content-skeletons";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
@@ -14,7 +15,7 @@ import {
 } from "@/lib/store/features/mailSlice";
 import { tms } from "@/lib/tms-api";
 import { formatDistanceToNow } from "date-fns";
-import { Bell, Mail, CheckCheck, ExternalLink, Inbox, Loader2 } from "lucide-react";
+import { Bell, Mail, CheckCheck, ExternalLink, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -181,10 +182,7 @@ export function MailNotificationBell() {
         {/* Notifications List */}
         <ScrollArea className="max-h-[340px] overflow-y-auto divide-y">
           {isLoading && notifications.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-10 px-4 text-center">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">Loading notifications...</p>
-            </div>
+            <ListSkeleton rows={4} label="Loading notifications" className="rounded-none border-0" />
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-10 px-4 text-center">
               <div className="h-10 w-10 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground">

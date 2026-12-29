@@ -1,5 +1,6 @@
 "use client";
 
+import { MaintenanceSkeleton } from "@/components/ui/loading/content-skeletons";
 import React, { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -8,7 +9,6 @@ import {
   History,
   LayoutDashboard,
   RefreshCw,
-  Loader2,
   Calendar,
   Sparkles,
 } from "lucide-react";
@@ -171,14 +171,7 @@ export function MaintenanceContainer() {
   };
 
   if (loading) {
-    return (
-      <div className="flex h-96 items-center justify-center gap-2">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <span className="text-sm text-muted-foreground">
-          Loading Space Maintenance Checklist...
-        </span>
-      </div>
-    );
+    return <MaintenanceSkeleton />;
   }
 
   return (

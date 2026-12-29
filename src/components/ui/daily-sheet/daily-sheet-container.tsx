@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetPanesSkeleton } from "@/components/ui/loading/sheet-skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -629,9 +630,8 @@ export function DailySheetContainer({
 
       <div className="relative min-h-0 flex-1 overflow-auto rounded-lg border bg-muted/20">
         {loading ? (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-background/60 text-sm text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Loading day…
+          <div className="absolute inset-0 z-30 overflow-hidden bg-background" role="status" aria-label="Loading day">
+            <SheetPanesSkeleton />
           </div>
         ) : null}
         <div className="flex min-w-max items-start">

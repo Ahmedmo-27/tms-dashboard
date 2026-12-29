@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  AddClasses,
+  ExtendPackage,
+  CancelPackageDialog,
+  RecordPastSessionsDialog,
+  FreezePackageDialog,
+  SubPackageButton,
+} from "@/components/ui/dialogs/lazy";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { MemberPackage, AdjustmentRecord } from "../members/columns";
 import { Package } from "../packages/columns";
@@ -21,12 +29,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Calendar, MoreHorizontal, ChevronDown, ChevronUp, Snowflake, Play, History } from "lucide-react";
-import AddClasses from "@/components/ui/dialogs/member package/add-classes";
-import ExtendPackage from "@/components/ui/dialogs/member package/extend-package";
-import SubPackage from "@/components/ui/dialogs/member package/sub-package";
-import CancelPackageDialog from "@/components/ui/dialogs/member package/cancel-package";
-import RecordPastSessionsDialog from "@/components/ui/dialogs/member package/record-past-sessions-dialog";
-import { FreezePackageDialog } from "@/components/ui/dialogs/freeze/freeze-package-dialog";
 import { adminUnfreezePackageAction } from "@/lib/actions/freeze-actions";
 import toast from "react-hot-toast";
 import { getActionErrorMessage } from "@/lib/utils/api-error-message";
@@ -389,7 +391,7 @@ export default function Packages({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-lg sm:text-xl font-semibold">Packages</h3>
           <div className="flex items-center gap-2">
-            <SubPackage uid={uid} packages={packages} />
+            <SubPackageButton uid={uid} packages={packages} />
           </div>
         </div>
       </CardHeader>

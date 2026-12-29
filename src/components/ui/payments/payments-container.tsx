@@ -3,8 +3,6 @@
 import { refreshPageData } from "@/lib/page-refresh";
 import { Payment, columns, getPaymentColumns } from "./columns";
 import { DataTable } from "./data-table";
-import { EditPaymentDialog } from "./edit-payment-dialog";
-import { DeletePaymentDialog } from "./delete-payment-dialog";
 import { useAppSelector } from "@/lib/hooks";
 import { isManagementRole, isBranchScopedRole } from "@/lib/config/roles";
 import { Card, CardHeader, CardTitle, CardContent } from "../card";
@@ -45,11 +43,15 @@ import {
   isOutflowTransaction,
   isDeductedTransaction,
 } from "@/lib/utils/parsers/payments-parser";
-import { ExportPaymentsDialog } from "./export-payments-dialog";
-import { ExportNationalIdPaymentsDialog } from "./export-national-id-payments-dialog";
 import { CopyPaymentsForSheetButton } from "./copy-payments-for-sheet-button";
-import { ManagePaymentsPinDialog } from "../dialogs/payments/manage-pin-dialog";
 import type { DateRange } from "react-day-picker";
+import { lazyDialog } from "@/components/lazy-dialog";
+
+const EditPaymentDialog = lazyDialog(() => import("./edit-payment-dialog").then((m) => m.EditPaymentDialog));
+const DeletePaymentDialog = lazyDialog(() => import("./delete-payment-dialog").then((m) => m.DeletePaymentDialog));
+const ExportPaymentsDialog = lazyDialog(() => import("./export-payments-dialog").then((m) => m.ExportPaymentsDialog));
+const ExportNationalIdPaymentsDialog = lazyDialog(() => import("./export-national-id-payments-dialog").then((m) => m.ExportNationalIdPaymentsDialog));
+const ManagePaymentsPinDialog = lazyDialog(() => import("../dialogs/payments/manage-pin-dialog").then((m) => m.ManagePaymentsPinDialog));
 
 export default function PaymentsContainer({
   payments,
@@ -665,10 +667,6 @@ export default function PaymentsContainer({
           <div className="rounded-md border overflow-hidden" data-walkthrough="payments-table">
             {isPending ? (
               <div className="flex flex-col">
-                <div className="flex items-center justify-center gap-2 p-3 bg-muted/20 border-b text-xs text-muted-foreground animate-pulse">
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                  <span>Loading payment transactions for the selected interval...</span>
-                </div>
                 <div className="flex items-center justify-between p-4 bg-muted/30 border-b">
                   <Skeleton className="h-4 w-20 rounded" />
                   <Skeleton className="h-4 w-28 rounded" />

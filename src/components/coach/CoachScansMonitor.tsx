@@ -28,7 +28,6 @@ import {
   Clock,
   Users,
   UserCheck,
-  Loader2,
   RefreshCw,
   CalendarX,
   MapPin,
@@ -49,8 +48,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { telHref } from "@/lib/utils/phone";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import toast from "react-hot-toast";
+import { useCoalescedRefresh } from "@/lib/hooks/use-coalesced-refresh";
 import {
   createTmsSocket,
   formatFailedScanToast,
@@ -492,10 +492,13 @@ export function CoachScansMonitor() {
     fetchAll(selectedDate);
   }, [selectedDate, fetchAll]);
 
-  // Real-time: refresh on any scan or attendance event
+  // Real-time: refresh on any scan or attendance event, one reload at a time
+  const refreshFromSocket = useCoalescedRefresh(
+    useCallback(() => fetchAll(selectedDate), [fetchAll, selectedDate])
+  );
   useEffect(() => {
     const socket = createTmsSocket(token);
-    const handleRefresh = () => fetchAll(selectedDate);
+    const handleRefresh = () => refreshFromSocket();
     const handleFailedScan = (payload: FailedScanPayload) => {
       toast.error(formatFailedScanToast(payload));
       handleRefresh();
@@ -511,7 +514,7 @@ export function CoachScansMonitor() {
       socket.off("FAILED-SCAN", handleFailedScan);
       socket.disconnect();
     };
-  }, [selectedDate, fetchAll, token]);
+  }, [refreshFromSocket, token]);
 
   const handleDateChange = (date: Date | undefined) => {
     if (date) setSelectedDate(date);

@@ -1,5 +1,15 @@
 "use client";
 
+import {
+  SubPackage,
+  AddClasses,
+  RecordPastSessionsDialog,
+  BookClass,
+  OpenGymDropInDialog,
+  PtDropInDialog,
+  PtSettleDialog,
+  EditMemberDialog,
+} from "@/components/ui/dialogs/lazy";
 import { refreshPageData } from "@/lib/page-refresh";
 import { useState } from "react";
 import { toast } from "react-hot-toast";
@@ -30,7 +40,6 @@ import {
   toPermissionRole,
 } from "@/lib/config/roles";
 import { useSalesAccounts } from "@/lib/hooks/use-sales-accounts";
-import { AssignSellerDialog } from "@/components/ui/sales/assign-seller-dialog";
 import { Member } from "@/components/ui/members/columns";
 import { MemberNotes } from "@/components/ui/members/member-notes";
 import { Package as CatalogPackage } from "@/components/ui/packages/columns";
@@ -40,15 +49,6 @@ import Packages from "@/components/ui/cards/packages";
 import Bookings from "@/components/ui/cards/bookings";
 import PTAttendance from "@/components/ui/cards/ptAttendance";
 import Deductions from "@/components/ui/cards/deductions";
-import SubPackage from "@/components/ui/dialogs/member package/sub-package";
-import AddClasses from "@/components/ui/dialogs/member package/add-classes";
-import RecordPastSessionsDialog from "@/components/ui/dialogs/member package/record-past-sessions-dialog";
-import BookClass from "@/components/ui/dialogs/member-bookings/book-class";
-import { OpenGymDropInDialog } from "@/components/ui/dialogs/open-gym/open-gym-drop-in-dialog";
-import { PtDropInDialog } from "@/components/ui/dialogs/pt/pt-drop-in-dialog";
-import { PtSettleDialog } from "@/components/ui/dialogs/pt/pt-settle-dialog";
-import { EditMemberDialog } from "@/components/ui/dialogs/members/edit-member-dialog";
-import { AccessCardDialog } from "@/components/ui/dialogs/members/access-card-dialog";
 import { OpenGymInvitations } from "@/components/ui/members/open-gym-invitations";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { lazyDialog } from "@/components/lazy-dialog";
+
+const AccessCardDialog = lazyDialog(() => import("@/components/ui/dialogs/members/access-card-dialog").then((m) => m.AccessCardDialog));
+const AssignSellerDialog = lazyDialog(() => import("@/components/ui/sales/assign-seller-dialog").then((m) => m.AssignSellerDialog));
 
 export function MemberWorkspace({
   member,

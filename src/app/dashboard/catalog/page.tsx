@@ -35,15 +35,15 @@ async function loadPage({
 
   try {
     [classes, packages, coaches, locations] = await Promise.all([
-      getClasses(locationId).catch((e) => {
+      getClasses(locationId, true).catch((e) => {
         if (e instanceof NotFoundError) return [];
         throw e;
       }),
-      getPackages(locationId).catch((e) => {
+      getPackages(locationId, true).catch((e) => {
         if (e instanceof NotFoundError) return [];
         throw e;
       }),
-      getCoaches().catch((e) => {
+      getCoaches(true).catch((e) => {
         if (e instanceof NotFoundError) return [];
         throw e;
       }),

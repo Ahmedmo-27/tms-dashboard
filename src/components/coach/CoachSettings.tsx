@@ -5,6 +5,8 @@ import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useCoachApi } from "@/hooks/useCoachApi";
 import { changeCoachPassword } from "@/lib/data/coach-portal";
 import { logoutCoach } from "@/lib/store/features/coachSlice";
+import { logoutCoachAction } from "@/lib/actions/coach-auth-actions";
+import { clearClientToken } from "@/lib/client-token";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +27,18 @@ export function CoachSettings() {
   const [newPassword, setNewPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Same steps as the menu's Logout: without the first, the cookie stays and
+  // the login page sends the coach straight back in.
+  const handleLogout = async () => {
+    try {
+      await logoutCoachAction();
+    } finally {
+      clearClientToken();
+      dispatch(logoutCoach());
+      router.replace("/login");
+    }
+  };
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,10 +155,7 @@ export function CoachSettings() {
       <Button
         variant="outline"
         className="w-full gap-2 text-destructive hover:text-destructive"
-        onClick={() => {
-          dispatch(logoutCoach());
-          router.replace("/login");
-        }}
+        onClick={handleLogout}
       >
         <LogOut className="h-4 w-4" />
         Logout

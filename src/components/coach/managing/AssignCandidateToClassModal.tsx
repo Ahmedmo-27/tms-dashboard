@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSkeleton } from "@/components/ui/loading/content-skeletons";
 import { useEffect, useState, useMemo } from "react";
 import {
   Dialog,
@@ -317,10 +318,7 @@ export function AssignCandidateToClassModal({
         {/* Classes List */}
         <ScrollArea className="flex-1 pr-3 max-h-[50vh]">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground text-xs gap-2">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
-              Loading upcoming classes...
-            </div>
+            <ListSkeleton rows={5} label="Loading upcoming classes" />
           ) : filteredClasses.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground text-xs">
               <Calendar className="h-8 w-8 opacity-30 mb-2" />

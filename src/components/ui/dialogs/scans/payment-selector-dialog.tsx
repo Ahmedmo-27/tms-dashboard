@@ -1,5 +1,6 @@
 "use client";
 
+import { SettleClassTrigger } from "@/components/ui/dialogs/triggers";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,7 +32,7 @@ import { getUsers } from "@/lib/data/users";
 import { packageOpensClass } from "@/lib/utils/package-eligibility";
 import type { Package } from "@/components/ui/packages/columns";
 import type { Member, MemberPackage } from "@/components/ui/members/columns";
-import { Loader2, CheckCircle2, AlertCircle, DollarSign } from "lucide-react";
+import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
 
@@ -53,6 +54,8 @@ const paymentMethods = [
 ];
 
 export interface PaymentSelectorDialogProps {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   bookingId: string;
   initialPhone?: string;
   clientName?: string;
@@ -65,6 +68,7 @@ export interface PaymentSelectorDialogProps {
 }
 
 export function PaymentSelectorDialog({
+  defaultOpen = false,
   bookingId,
   initialPhone = "",
   clientName,
@@ -90,7 +94,7 @@ export function PaymentSelectorDialog({
     defaultValues: { bookingId: "", paymentMethod: "CASH" },
   };
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isLoading, setIsLoading] = useState(false);
   const [settlementType, setSettlementType] = useState<"PAYMENT" | "DEDUCTED" | "FOC">("PAYMENT");
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("CASH");
@@ -407,11 +411,7 @@ export function PaymentSelectorDialog({
         {trigger ? (
           <span onClick={() => handleOpenChange(true)}>{trigger}</span>
         ) : (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-7 text-xs gap-1 border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 cursor-pointer"
+          <SettleClassTrigger
             onClick={() => {
               resetModalBranch();
               setPhone(initialPhone || "");
@@ -424,10 +424,7 @@ export function PaymentSelectorDialog({
               setSearchMessage("");
               setIsOpen(true);
             }}
-          >
-            <DollarSign className="h-3 w-3" />
-            Settle
-          </Button>
+          />
         )}
 
         <DialogContent className="sm:max-w-[480px]">

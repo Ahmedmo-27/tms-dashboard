@@ -12,8 +12,7 @@ import { RequirePageAccess } from "@/components/require-page-access";
 import { DashboardBranchBar } from "@/components/dashboard-branch-bar";
 import { CommandPalette } from "@/components/command-palette";
 import { HelpButton } from "@/components/tutorials/help-button";
-import { HelpScenariosDialog } from "@/components/tutorials/help-scenarios-dialog";
-import { WalkthroughOverlay } from "@/components/tutorials/walkthrough-overlay";
+import { TutorialLayer } from "@/components/tutorials/tutorial-layer";
 import { WalkthroughProvider } from "@/lib/tutorials/walkthrough-context";
 import { MailNotificationListener } from "@/components/mailing/MailNotificationListener";
 import { WaitlistNotificationListener } from "@/components/schedule/WaitlistNotificationListener";
@@ -58,8 +57,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </ScrollArea>
               </SidebarInset>
             </SidebarProvider>
-            <WalkthroughOverlay />
-            <HelpScenariosDialog />
+            <TutorialLayer />
           </WalkthroughProvider>
         </RequirePageAccess>
       </RequireAuth>

@@ -1,4 +1,5 @@
 import { Package } from "@/components/ui/packages/columns";
+import { cachedReference } from "@/lib/data/reference-cache";
 import { tms } from "@/lib/tms-api";
 import { getPackageBranchLabel } from "@/lib/utils/location-label";
 
@@ -17,11 +18,14 @@ export interface UpdatePackagePayload {
   classRestrictions?: { cid: string; limit: number }[];
 }
 
-export const getPackages = async (locationId?: string): Promise<Package[]> => {
+export const getPackages = async (locationId?: string, fresh = false): Promise<Package[]> => {
   try {
     const params = locationId ? { locationId } : undefined;
-    const response = await tms.get("/admin/packages", { params });
-    const packages = response.data.data as Package[];
+    const packages = await cachedReference(
+      `packages|${locationId ?? ""}`,
+      async () => (await tms.get("/admin/packages", { params })).data.data as Package[],
+      fresh
+    );
     return packages.map((pkg) => ({
       ...pkg,
       branchLabel: getPackageBranchLabel(pkg.locationId) ?? undefined,

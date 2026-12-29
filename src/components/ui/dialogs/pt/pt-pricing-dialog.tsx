@@ -27,6 +27,8 @@ import toast from "react-hot-toast";
 
 type PtPricingDialogProps = {
   triggerLabel?: string;
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   triggerClassName?: string;
   variant?: "default" | "outline" | "ghost" | "secondary";
   size?: "default" | "sm" | "lg" | "icon";
@@ -37,6 +39,7 @@ type PtPricingDialogProps = {
 };
 
 export function PtPricingDialog({
+  defaultOpen = false,
   triggerLabel = "PT pricing",
   triggerClassName,
   variant = "outline",
@@ -46,7 +49,7 @@ export function PtPricingDialog({
   onOpenChange,
   onPriceUpdated,
 }: PtPricingDialogProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : uncontrolledOpen;
 

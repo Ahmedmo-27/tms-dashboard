@@ -1,3 +1,10 @@
+import {
+  CancelClassDialog,
+  EditSlotsDialog,
+  EditClassComponent,
+  BookNonUserDialog,
+  AddToWaitlistDialog,
+} from "@/components/ui/dialogs/lazy";
 import { formatShadowCoaches } from "@/lib/utils/shadow-coaches";
 import { useState } from "react";
 import { Card, CardContent } from "../card";
@@ -22,11 +29,6 @@ import { ScheduledClass } from "./columns";
 import { format } from "date-fns";
 import { ShowBookedMembers } from "./show-booked-members";
 import { ShowWaitlist } from "./show-waitlist";
-import CancelClassDialog from "../dialogs/schedule/cancel-class";
-import EditSlotsDialog from "../dialogs/schedule/edit-slots";
-import { EditClassComponent } from "../dialogs/schedule/edit-class";
-import { BookNonUserDialog } from "../dialogs/schedule/book-non-user";
-import { AddToWaitlistDialog } from "../dialogs/schedule/add-to-waitlist-dialog";
 
 interface MobileScheduledClassCardProps {
   scheduledClass: ScheduledClass;

@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/hover-link";
+import { useRef, type PointerEvent } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -40,6 +41,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     group.items.map((item) => itemPath(item.url))
   );
 
+  // A short pause on a link means someone is about to open it; passing over does not.
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const handleHover = (event: PointerEvent, path: string) => {
+    clearTimeout(hoverTimer.current);
+    if (event.pointerType !== "mouse" || path === pathname) return;
+    hoverTimer.current = setTimeout(() => {
+      import("@/lib/data/page-preload").then((m) => m.preloadPage(path)).catch(() => {});
+    }, 100);
+  };
+
   const isNavActive = (hrefPath: string) => {
     if (pathname === hrefPath) return true;
     if (!pathname.startsWith(`${hrefPath}/`)) return false;
@@ -74,7 +85,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton asChild isActive={isActive}>
-                      <Link href={item.url} className="flex items-center justify-between w-full">
+                      <Link
+                        href={item.url}
+                        className="flex items-center justify-between w-full"
+                        onPointerEnter={(event) => handleHover(event, hrefPath)}
+                        onPointerLeave={() => clearTimeout(hoverTimer.current)}
+                      >
                         <div className="flex items-center gap-2 min-w-0">
                           {IconComponent && <IconComponent />}
                           <span className="truncate">{item.title}</span>

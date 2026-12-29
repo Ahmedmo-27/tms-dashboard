@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { markAllNotificationsRead } from "@/lib/store/features/coachSlice";
 import type { CoachNotification } from "@/lib/store/features/coachSlice";

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChecklistSkeleton } from "@/components/ui/loading/content-skeletons";
 import { useEffect, useState } from "react";
 import {
   Dialog,
@@ -217,9 +218,8 @@ export function ShadowCoachChecklistModal({
         </DialogHeader>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3 text-muted-foreground">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm">Loading shadow coach details...</p>
+          <div className="p-6">
+            <ChecklistSkeleton label="Loading shadow coach details" />
           </div>
         ) : progress && trackingMode === "attendance" ? (
           <div className="p-6 space-y-4">

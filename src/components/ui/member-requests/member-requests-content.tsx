@@ -1,8 +1,10 @@
 "use client";
 
+import {
+  AddNonMemberPackage,
+} from "@/components/ui/dialogs/lazy";
 import PendingMembersContainer from "@/components/ui/member-requests/pending-members-container";
 import NewPackagesContainer from "@/components/ui/non-user-packages/new-packages-container";
-import { AddNonMemberPackage } from "@/components/ui/dialogs/package/add-non-member-package";
 import { Separator } from "@/components/ui/separator";
 import { Package } from "@/components/ui/packages/columns";
 import { Users } from "lucide-react";

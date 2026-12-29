@@ -14,7 +14,7 @@ import { format } from "date-fns";
 import { ApproveFreezeDialog } from "../dialogs/freeze/approve-freeze-dialog";
 import { RejectFreezeDialog } from "../dialogs/freeze/reject-freeze-dialog";
 import { Snowflake, Calendar, User, Phone, MapPin, Clock } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-link";
 import { cn } from "@/lib/utils";
 
 const STATUS_COLORS: Record<string, string> = {

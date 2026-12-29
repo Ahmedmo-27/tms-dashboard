@@ -49,6 +49,8 @@ export type PtSettleSessionInput = {
 };
 
 export interface PtSettleDialogProps {
+  /** Start open; used when the dialog is downloaded on demand. */
+  defaultOpen?: boolean;
   sessionId?: string; // owedPtSession._id or attendanceRowId
   /** Settle multiple owed sessions in one confirmation (e.g. same coach). */
   sessions?: PtSettleSessionInput[];
@@ -67,6 +69,7 @@ export interface PtSettleDialogProps {
 }
 
 export function PtSettleDialog({
+  defaultOpen = false,
   sessionId,
   sessions,
   clientName,
@@ -82,7 +85,7 @@ export function PtSettleDialog({
   trigger,
   onSuccess,
 }: PtSettleDialogProps) {
-  const [internalOpen, setInternalOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
 
